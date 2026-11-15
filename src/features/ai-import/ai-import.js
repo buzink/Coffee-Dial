@@ -42,6 +42,7 @@ export const createAiImportModule = ({
     let pendingAITasteNotes = '';
     let pendingAIName = '';
     let pendingAIMicroRegion = '';
+    let pendingAIAltitude = '';
     let pendingAIBagPrice = null;
     const callFetchShopImage = functionsService?.httpsCallable
         ? functionsService.httpsCallable(functionsService.functions, 'fetchShopImage')
@@ -142,6 +143,7 @@ export const createAiImportModule = ({
             pendingAITasteNotes = data.tasteNotes || '';
             pendingAIName = data.name || '';
             pendingAIMicroRegion = data.originMicroRegion || '';
+            pendingAIAltitude = data.altitude || '';
             pendingAIBagPrice = toBagPrice(data.price);
             toggleForm(true);
         } catch (error) {
@@ -159,7 +161,7 @@ export const createAiImportModule = ({
     // them). Values the coffee already has are kept.
     const uploadPendingCoffeeTypeImage = async (coffeeTypeId) => {
         const user = getCurrentUser();
-        const hasPending = pendingAIBeanImageFile || pendingAIWebshopUrl || pendingAITasteNotes || pendingAIName || pendingAIMicroRegion;
+        const hasPending = pendingAIBeanImageFile || pendingAIWebshopUrl || pendingAITasteNotes || pendingAIName || pendingAIMicroRegion || pendingAIAltitude;
         if (!hasPending || !coffeeTypeId || !user) return null;
 
         const nowIso = new Date().toISOString();
@@ -186,11 +188,15 @@ export const createAiImportModule = ({
         if (pendingAIMicroRegion && !`${currentType?.originMicroRegion || ''}`.trim()) {
             updates.originMicroRegion = pendingAIMicroRegion;
         }
+        if (pendingAIAltitude && !`${currentType?.altitude || ''}`.trim()) {
+            updates.altitude = pendingAIAltitude;
+        }
         pendingAIBeanImageFile = null;
         pendingAIWebshopUrl = '';
         pendingAITasteNotes = '';
         pendingAIName = '';
         pendingAIMicroRegion = '';
+        pendingAIAltitude = '';
         pendingAIBagPrice = null;
         if (!Object.keys(updates).length) return null;
 
@@ -213,6 +219,7 @@ export const createAiImportModule = ({
         pendingAITasteNotes = '';
         pendingAIName = '';
         pendingAIMicroRegion = '';
+        pendingAIAltitude = '';
         pendingAIBagPrice = null;
     };
 
@@ -289,6 +296,7 @@ export const createAiImportModule = ({
                 farmer: data.farmer || '',
                 origin: data.origin || '',
                 originMicroRegion: data.originMicroRegion || '',
+                altitude: data.altitude || '',
                 processing: data.processing || '',
                 variety: data.variety || '',
                 roast: data.roastType || data.roast || '',
@@ -366,6 +374,7 @@ export const createAiImportModule = ({
                 farmer: data.farmer || '',
                 origin: data.origin || '',
                 originMicroRegion: data.originMicroRegion || '',
+                altitude: data.altitude || '',
                 processing: data.processing || '',
                 variety: data.variety || '',
                 roast: data.roastType || data.roast || '',
