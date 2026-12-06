@@ -56,13 +56,14 @@ const generateContent = async ({ apiKey, model, parts, json = false, tools = nul
     return text;
 };
 
-const BAG_FIELDS = ['roaster', 'name', 'farmer', 'origin', 'originMicroRegion', 'variety', 'processing', 'roastType', 'tasteNotes', 'price'];
+const BAG_FIELDS = ['roaster', 'name', 'farmer', 'origin', 'originMicroRegion', 'altitude', 'variety', 'processing', 'roastType', 'tasteNotes', 'price'];
 const FIELD_RULES = [
     'roaster is the roasting company.',
     'name is the name the roaster gives this coffee or blend (for example "Kochere" or "Morning Blend"); not the roaster, and not the farm unless the coffee is named after it.',
     'farmer is the farm, producer or washing station; leave it empty for a blend without one.',
     'origin is the country only (for example "Ethiopia"); for a blend of several countries, list them comma-separated.',
     'originMicroRegion is the region or area within that country (for example "Yirgacheffe", "Huila" or "Gedeb, Gedeo"), without the country.',
+    'altitude is the growing altitude in metres above sea level as the roaster writes it: a single height or a range (for example "1850" or "1700-1900"), digits and dash only, no unit.',
     'price is the price of one bag as a plain number without currency sign (for example "14.50"); when several bag sizes are offered, the price of the smallest one.'
 ].join(' ');
 const TASTE_NOTES_RULE = 'tasteNotes is the flavour or tasting notes the roaster gives (for example "violet, honeysuckle, bergamot, white peach"), as a short comma-separated list in the language of the source.';
