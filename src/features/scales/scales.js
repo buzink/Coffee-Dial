@@ -1,10 +1,24 @@
 import { formatBrewTimeInput, parseBrewTimeInput } from '../../core/format.js';
+import { recipeTargetFromCopy, stepLabel } from '../../core/recipe-model.js';
+
+// Colours of recipe step bands on the brew graph, per step type.
+const RECIPE_STEP_COLORS = {
+  bloom: "168, 85, 247",
+  pour: "37, 99, 235",
+  swirl: "245, 158, 11",
+  drain: "14, 165, 233",
+  drawdown: "100, 116, 139",
+  steep: "161, 98, 7",
+  custom: "219, 39, 119",
+};
 let coffeeScaleApi = null;
 
 export const getCoffeeScale = () => coffeeScaleApi;
 
 export function initCoffeeScale({ openScaleModal, onTimerStateChange, onCaptureReset, deviceManager } = {}) {
   const statusEl = document.getElementById("status");
+  // The recipe picked in the brew form: drawn as target bands and a target-weight line.
+  let targetRecipeCopy = null;
   const weightEl = document.getElementById("weight");
   const tareBtn = document.getElementById("tare");
   const timerBtn = document.getElementById("timer");
@@ -311,6 +325,8 @@ export function initCoffeeScale({ openScaleModal, onTimerStateChange, onCaptureR
     const elapsedSecondsSource = dataOverride?.elapsedSeconds;
     let elapsedSeconds = Number.isFinite(Number(elapsedSecondsSource)) ? Number(elapsedSecondsSource) : null;
     const recipeSteps = Array.isArray(dataOverride?.recipeSteps) ? dataOverride.recipeSteps : getRecipeSteps();
+    const targetCopy = dataOverride ? dataOverride.targetRecipe || null : targetRecipeCopy;
+    const target = targetCopy ? recipeTargetFromCopy(targetCopy) : null;
     if (!Number.isFinite(elapsedSeconds) && !timerRunning) {
       const timeField = document.getElementById("time");
       const timeValue = timeField ? parseBrewTimeInput(timeField.value) : NaN;
@@ -321,7 +337,7 @@ export function initCoffeeScale({ openScaleModal, onTimerStateChange, onCaptureR
     const scale2Samples = (scale2CaptureData?.samples || []).filter((s) => Number.isFinite(s?.w));
     const scale2FlowData = dataOverride?.scale2FlowCapture ?? (scale2FlowCapture.samples.length ? scale2FlowCapture : null);
     const scale2FlowSamples = (scale2FlowData?.samples || []).filter((s) => Number.isFinite(s?.flow));
-    if (!samples.length && !flowSamples.length && !scale2Samples.length && !scale2FlowSamples.length) {
+    if (!samples.length && !flowSamples.length && !scale2Samples.length && !scale2FlowSamples.length && !target) {
       // Forget the previous render, otherwise hovering would redraw the old graph on this canvas.
       graphRenderCache.delete(targetEl);
       graphHoverState.delete(targetEl);
@@ -331,9 +347,15 @@ export function initCoffeeScale({ openScaleModal, onTimerStateChange, onCaptureR
       return;
     }
 
+    const targetTimes = target
+      ? [0]
+          .concat(target.steps.flatMap((step) => [step.startSec * 1000, step.resolvedEndSec * 1000]))
+          .concat(target.weightPoints.map((p) => p.tMs))
+      : [];
     const allTimes = samples.map((s) => s.tMs)
       .concat(flowSamples.map((s) => s.tMs))
-      .concat(scale2Samples.map((s) => s.tMs));
+      .concat(scale2Samples.map((s) => s.tMs))
+      .concat(targetTimes);
     const minT = Math.min(...allTimes);
     const maxT = Math.max(...allTimes);
     const spanT = Math.max(1, maxT - minT);
@@ -343,7 +365,8 @@ export function initCoffeeScale({ openScaleModal, onTimerStateChange, onCaptureR
     const flowVals = flowSamples.map((s) => s.flow).filter((v) => Number.isFinite(v));
     const scale2FlowVals = scale2FlowSamples.map((s) => s.flow).filter((v) => Number.isFinite(v));
 
-    const allWeightVals = weightVals.concat(scale2WeightVals);
+    const targetWeightVals = target ? target.weightPoints.map((p) => p.w).filter((v) => Number.isFinite(v)) : [];
+    const allWeightVals = weightVals.concat(scale2WeightVals).concat(targetWeightVals);
     const allFlowVals = flowVals.concat(scale2FlowVals);
     let minW = allWeightVals.length ? Math.min(...allWeightVals) : 0;
     let maxW = allWeightVals.length ? Math.max(...allWeightVals) : 1;
@@ -412,6 +435,44 @@ export function initCoffeeScale({ openScaleModal, onTimerStateChange, onCaptureR
     ctx.fillText(minFlowLabel, flowLabelX, padding.top + plotH);
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
+
+    if (target) {
+      // Recipe steps as shaded bands, labelled at the top.
+      ctx.save();
+      ctx.font = "10px system-ui";
+      ctx.textBaseline = "top";
+      target.steps.forEach((step) => {
+        const rgb = RECIPE_STEP_COLORS[step.type] || RECIPE_STEP_COLORS.custom;
+        const x1 = xFor(Math.max(minT, step.startSec * 1000));
+        const x2 = xFor(Math.min(maxT, step.resolvedEndSec * 1000));
+        const w = Math.max(2, x2 - x1);
+        ctx.fillStyle = `rgba(${rgb}, 0.12)`;
+        ctx.fillRect(x1, padding.top, w, plotH);
+        ctx.fillStyle = `rgba(${rgb}, 0.9)`;
+        ctx.fillRect(x1, padding.top, w, 2);
+        let label = stepLabel(step);
+        while (label.length > 1 && ctx.measureText(label).width > w - 4) label = label.slice(0, -1);
+        if (ctx.measureText(label).width <= w - 2) {
+          ctx.textAlign = "left";
+          ctx.fillText(label, x1 + 2, padding.top + 4);
+        }
+      });
+      // Target weight: dashed line rising during blooms and pours to the running total.
+      if (target.weightPoints.length) {
+        ctx.strokeStyle = "rgba(37, 99, 235, 0.55)";
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        target.weightPoints.forEach((p, i) => {
+          const x = xFor(p.tMs);
+          const y = yForW(p.w);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
 
     if (samples.length) {
       ctx.strokeStyle = "#2563eb";
@@ -1871,7 +1932,12 @@ export function initCoffeeScale({ openScaleModal, onTimerStateChange, onCaptureR
       };
     },
     getRecipeSteps,
-    setRecipeSteps
+    setRecipeSteps,
+    setTargetRecipe(copy) {
+      targetRecipeCopy = copy && Array.isArray(copy.steps) && copy.steps.length ? copy : null;
+      renderGraph();
+    },
+    getTargetRecipe: () => targetRecipeCopy
   };
 
   return coffeeScaleApi;

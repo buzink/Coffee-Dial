@@ -200,6 +200,7 @@ const createGalleryCommentsModule = ({
 
 export const createGalleryModule = ({
     loadBrewWithGraph = null,
+    copyRecipeToMine = null,
     ensureGalleryMounted = null,
     getCurrentUser,
     getCurrentUploadCoffeeId,
@@ -683,7 +684,8 @@ export const createGalleryModule = ({
             },
             firstDrip: Number.isFinite(Number(brew?.firstDrip)) ? Number(brew.firstDrip) : null,
             elapsedSeconds: Number.isFinite(Number(brew?.time)) ? Number(brew.time) : null,
-            recipeSteps: Array.isArray(brew?.recipeSteps) ? brew.recipeSteps : []
+            recipeSteps: Array.isArray(brew?.recipeSteps) ? brew.recipeSteps : [],
+            targetRecipe: brew?.recipe || null
         };
     };
 
@@ -1980,6 +1982,15 @@ export const createGalleryModule = ({
             if (momentType === 'details') {
                 momentPayload.brewDetailsSnapshot = buildMomentBrewDetailsSnapshot(coffeeData);
             }
+            // The recipe the brew followed, so friends can see it and copy it into their recipes.
+            if (coffeeData?.recipe?.name) {
+                momentPayload.recipeSnapshot = {
+                    recipeId: coffeeData.recipeId || coffeeData.recipe.id || '',
+                    ownerUid: user.uid,
+                    name: coffeeData.recipe.name,
+                    copy: coffeeData.recipe
+                };
+            }
             if (momentType === 'graph') {
                 momentPayload.graphSnapshot = buildMomentGraphSnapshot(coffeeData);
             }
@@ -2272,6 +2283,33 @@ export const createGalleryModule = ({
             body.dataset.momentBody = 'true';
             body.className = 'p-3 flex-1 flex flex-col';
             body.innerHTML = `<div class="flex justify-between items-start mb-2"><span class="text-xs font-bold text-coffee-500 dark:text-[#78716c] uppercase">${data.uploaderName}</span><div data-moment-header-actions="true" class="flex items-center gap-1"></div></div><p data-moment-message="true" class="text-sm italic text-gray-700 dark:text-gray-300 mb-3 flex-1">"${data.message || ''}"</p><div data-moment-info="true" class="bg-coffee-50 dark:bg-[#1c1917] rounded p-2 text-xs border border-coffee-100 dark:border-[#44403c]"><div class="font-bold text-coffee-800 dark:text-white truncate">${primaryInfo}</div><div class="text-coffee-600 dark:text-[#a8a29e] truncate">${secondaryInfo}</div><div class="mt-1 inline-block px-1.5 py-0.5 bg-white dark:bg-[#292524] rounded border border-coffee-200 dark:border-[#57534e] text-coffee-700 dark:text-[#d6ccc2] font-mono text-[10px]">${cardSnapshot.method}</div></div>`;
+            const recipeSnapshot = data?.recipeSnapshot;
+            if (recipeSnapshot?.name) {
+                const recipeRow = document.createElement('div');
+                recipeRow.className = 'moment-recipe-row';
+                const recipeName = document.createElement('span');
+                recipeName.className = 'moment-recipe-name';
+                recipeName.innerHTML = '<i class="fa-solid fa-list-ol"></i> ';
+                recipeName.appendChild(document.createTextNode(recipeSnapshot.name));
+                recipeRow.appendChild(recipeName);
+                if (getCurrentGalleryMode() !== 'mine' && typeof copyRecipeToMine === 'function') {
+                    const copyBtn = document.createElement('button');
+                    copyBtn.type = 'button';
+                    copyBtn.dataset.momentAction = 'true';
+                    copyBtn.className = 'moment-recipe-copy';
+                    copyBtn.innerHTML = '<i class="fa-solid fa-copy"></i> Copy recipe';
+                    copyBtn.addEventListener('click', (event) => {
+                        event.stopPropagation();
+                        copyRecipeToMine({
+                            ownerUid: recipeSnapshot.ownerUid,
+                            recipeId: recipeSnapshot.recipeId,
+                            fallback: recipeSnapshot.copy || null
+                        });
+                    });
+                    recipeRow.appendChild(copyBtn);
+                }
+                body.querySelector('[data-moment-info="true"]')?.appendChild(recipeRow);
+            }
             if (getCurrentGalleryMode() === 'mine') {
                 const headerActions = body.querySelector('[data-moment-header-actions="true"]');
                 const shareBtn = document.createElement('button');

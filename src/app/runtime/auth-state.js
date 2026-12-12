@@ -31,6 +31,7 @@ export const createAuthStateChangedHandler = ({
             'menuBeansBtn',
             'menuCoffeesBtn',
             'menuGasBtn',
+            'menuRecipesBtn',
             'menuGalleryBtn',
             'menuImportExportBtn',
             'menuPreferencesBtn',

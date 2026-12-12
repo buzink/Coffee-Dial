@@ -59,7 +59,8 @@ export const createBrewsVmModule = () => {
                 scale2FlowCapture: brew.scale2FlowCapture || null,
                 firstDrip: Number.isFinite(Number(brew.firstDrip)) ? Number(brew.firstDrip) : null,
                 elapsedSeconds: Number.isFinite(Number(brew.time)) ? Number(brew.time) : null,
-                recipeSteps: Array.isArray(brew.recipeSteps) ? brew.recipeSteps : []
+                recipeSteps: Array.isArray(brew.recipeSteps) ? brew.recipeSteps : [],
+                targetRecipe: brew.recipe || null
             }
         };
     };

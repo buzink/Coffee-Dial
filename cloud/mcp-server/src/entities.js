@@ -4,7 +4,7 @@
 
 import { NotFoundError, ValidationError } from './errors.js';
 import { assertDocSize, consumeWriteQuota } from './limits.js';
-import { BREW_SHAPE, GEAR_SHAPE, HINTS, COFFEE_SHAPE, parseWriteInput, BAG_SHAPE } from './validate.js';
+import { BREW_SHAPE, GEAR_SHAPE, HINTS, COFFEE_SHAPE, parseWriteInput, BAG_SHAPE, RECIPE_SHAPE } from './validate.js';
 
 const clamp = (value, max) => Math.min(Math.max(Number(value) || max, 1), max);
 const nn = (value) => (value === undefined ? null : value);
@@ -86,6 +86,7 @@ const brewOut = (b, { bags, coffees, gear }) => {
     firstDrip: nn(b.firstDrip),
     maxFlow: nn(b.maxFlow),
     avgFlow: nn(b.avgFlow),
+    recipe: b.recipe && typeof b.recipe === 'object' ? { id: nn(b.recipeId), name: nn(b.recipe.name) } : null,
     gear: (Array.isArray(b.gearIds) ? b.gearIds : []).map((id) => {
       const g = gear.get(id);
       return g ? { id, name: g.name || null, type: g.type || null } : { id, name: null, type: null };
@@ -93,6 +94,41 @@ const brewOut = (b, { bags, coffees, gear }) => {
     createdAt: nn(b.createdAt),
   };
 };
+
+const WATER_STEP_TYPES = new Set(['bloom', 'pour']);
+
+// Steps are kept sorted by start time; water only on bloom and pour, a name only on custom steps.
+const normalizeRecipeSteps = (steps) => (Array.isArray(steps) ? steps : [])
+  .map((step, index) => {
+    const endSec = step.endSec === undefined || step.endSec === null ? null : Math.max(step.startSec, step.endSec);
+    const out = {
+      type: step.type,
+      startSec: step.startSec,
+      endSec,
+      water: WATER_STEP_TYPES.has(step.type) ? nn(step.water) : null,
+      temp: nn(step.temp),
+      description: step.description || '',
+    };
+    if (step.type === 'custom') out.name = step.name || '';
+    return { out, index };
+  })
+  .sort((a, b) => a.out.startSec - b.out.startSec || a.index - b.index)
+  .map(({ out }) => out);
+
+const recipeOut = (r, gear = new Map()) => ({
+  id: r.id,
+  name: nn(r.name),
+  description: nn(r.description),
+  link: nn(r.link),
+  method: nn(r.method),
+  dose: nn(r.dose),
+  water: nn(r.water),
+  grind: nn(r.grind),
+  temp: nn(r.temp),
+  gear: (Array.isArray(r.gearIds) ? r.gearIds : []).map((id) => ({ id, name: gear.get(id)?.name || null })),
+  steps: normalizeRecipeSteps(r.steps),
+  archived: !!r.archived,
+});
 
 // Maps by id, so list functions can look up a bag, coffee or gear without a read each.
 const byId = (rows) => new Map(rows.map((r) => [r.id, r]));
@@ -137,6 +173,16 @@ export async function listGear(store, { limit, includeArchived = true } = {}, cf
   return page(rows, limit, cfg.listMax);
 }
 
+export async function listRecipes(store, { limit, includeArchived = true } = {}, cfg) {
+  const [recipes, gear] = await Promise.all([store.listAll('recipes'), store.listAll('gear')]);
+  const gearMap = byId(gear);
+  const rows = recipes
+    .filter((r) => includeArchived || !r.archived)
+    .map((r) => recipeOut(r, gearMap))
+    .sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  return page(rows, limit, cfg.listMax);
+}
+
 // Ratings and counts, computed here so the client only gets the summary. Unrated brews (rating 0)
 // are left out of the averages but counted as brews.
 export async function getAnalysis(store) {
@@ -171,6 +217,12 @@ export async function getAnalysis(store) {
     (b) => (b.beanId && bagMap.has(b.beanId) ? b.beanId : null),
     (key) => coffeeLabel(coffeeMap.get(bagMap.get(key)?.coffeeTypeId)),
   );
+  // A brew keeps a copy of its recipe, so the label still reads after the recipe is deleted.
+  const recipeNames = new Map(brews.filter((b) => b.recipeId).map((b) => [b.recipeId, b.recipe?.name || b.recipeId]));
+  const byRecipe = group(
+    (b) => b.recipeId || null,
+    (key) => recipeNames.get(key) || key,
+  );
   return {
     totals: {
       coffees: coffees.length,
@@ -184,6 +236,7 @@ export async function getAnalysis(store) {
     },
     byMethod: { count: byMethod.length, items: byMethod.slice(0, 50), truncated: byMethod.length > 50 },
     byBag: { count: byBag.length, items: byBag.slice(0, 100), truncated: byBag.length > 100 },
+    byRecipe: { count: byRecipe.length, items: byRecipe.slice(0, 100), truncated: byRecipe.length > 100 },
   };
 }
 
@@ -357,5 +410,35 @@ export async function upsertGear(store, cfg, args) {
       return {};
     },
     render: async (data, id) => gearOut({ ...data, id }),
+  });
+}
+
+export async function upsertRecipe(store, cfg, args) {
+  const input = parseWriteInput(args, { label: 'recipe', shape: RECIPE_SHAPE, hints: HINTS.recipe });
+  return upsert(store, cfg, {
+    collection: 'recipes',
+    id: input.id,
+    fields: input,
+    apply: input.apply,
+    prepare: async (data, { before, store: s }) => {
+      if (!before) {
+        withDefaults(data, {
+          description: '', link: '', method: '', dose: null, water: null, grind: '', temp: null,
+          gearIds: [], steps: [], archived: false,
+        });
+      }
+      if (data.link === null) data.link = '';
+      if (!filled(data.name)) throw new ValidationError('A recipe needs a name');
+      const gearIds = Array.isArray(data.gearIds) ? [...new Set(data.gearIds)] : [];
+      if (gearIds.length) {
+        const snaps = await s.db.getAll(...gearIds.map((gid) => s.doc('gear', gid)));
+        const missing = gearIds.filter((gid, i) => !snaps[i].exists);
+        if (missing.length) throw new ValidationError(`gearIds not found in gear: ${missing.join(', ')}`);
+      }
+      data.gearIds = gearIds;
+      data.steps = normalizeRecipeSteps(data.steps);
+      return {};
+    },
+    render: async (data, id) => recipeOut({ ...data, id }, byId(await store.listAll('gear'))),
   });
 }

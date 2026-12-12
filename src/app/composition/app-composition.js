@@ -32,6 +32,7 @@
             ensureDevicesMounted
         } from '../lazy-mount.js';
         import { createGasController } from '../../features/gas/gas.controller.js';
+        import { createRecipesFeature } from '../../features/recipes/recipes.js';
         import { createBeansController } from '../../features/beans/beans.controller.js';
         import { createScalesController } from '../../features/scales/scales.controller.js';
         import { createSocialCoordinator } from '../coordinators/social.coordinator.js';
@@ -1171,6 +1172,22 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
             onGasUiOpened: () => ensureGasListenerForCurrentView?.()
         });
 
+        const recipesFeature = createRecipesFeature({
+            dataService,
+            getCurrentUser: () => getCurrentUserState(),
+            getCurrentView: () => getCurrentViewState(),
+            getGasItems: () => getGasItemsState(),
+            getBrews: () => getCoffeesState(),
+            openAppConfirm,
+            showToast,
+            getCoffeeScale: () => coffeeScale,
+            setSelectedBrewGearIds: (...args) => setSelectedBrewGearIds(...args),
+            getSelectedBrewGearIds: (...args) => getSelectedBrewGearIds(...args),
+            openAddBrew: () => openAddBrewFromPinned(null),
+            changeView: (...args) => changeView(...args)
+        });
+        const { openRecipes, closeRecipes, createRecipeFromModal } = recipesFeature;
+
         
 
         const {
@@ -1243,6 +1260,7 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
                     const { createGalleryModule } = await import('../../features/gallery/gallery.js');
                     return createGalleryModule({
                         loadBrewWithGraph: (...args) => brewGraphs.loadBrewWithGraph(...args),
+                        copyRecipeToMine: (...args) => recipesFeature.copyRecipeToMine(...args),
                         ensureGalleryMounted,
                         getCurrentUser: () => getCurrentUserState(),
                         getCurrentUploadCoffeeId: () => getCurrentUploadCoffeeIdState(),
@@ -1622,6 +1640,7 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
                 setRating,
                 setNotesMode,
                 getCoffeeScale: () => coffeeScale,
+                getBrewRecipeField: () => recipesFeature.brewRecipeField,
                 getGasItems: () => getGasItemsState(),
                 fillBeanDetails
             },
@@ -1660,7 +1679,8 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
                 openBrewFormModal: dispatchBrewOpenForm,
                 showBrewGraph: () => showBrewGraph(),
                 ensureBrewsFormModalMounted: () => ensureBrewsFormModalMounted(),
-                addBeanToLocalState: (bean) => setBeansState([...getBeansState(), bean])
+                addBeanToLocalState: (bean) => setBeansState([...getBeansState(), bean]),
+                getBrewRecipeField: () => recipesFeature.brewRecipeField
             },
             refreshQuickEditGearFieldVisibility,
             setRefreshBrewGearSelectors: (fn) => { refreshBrewGearSelectors = fn; }
@@ -1887,6 +1907,7 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
             if (pageKey === 'beans') return createBeanFromModal();
             if (pageKey === 'coffees') return createCoffeeTypeFromModal();
             if (pageKey === 'gear') return createGasItemFromModal();
+            if (pageKey === 'recipes') return createRecipeFromModal();
             return openAddBrewFromPinned(event);
         };
 
@@ -1958,6 +1979,9 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
 
         const { actions, featureActions } = createActionAssemblies({
             addScaToNotes,
+            openRecipes,
+            closeRecipes,
+            createRecipeFromModal,
             acceptFriendRequest,
             applyBeansFilterFromQuick,
             applyCoffeeTypesFilterFromQuick,
@@ -2251,6 +2275,7 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
                 'moments',
                 'beans',
                 'gear',
+                'recipes',
                 'coffees',
                 'statistics',
                 'preferences',
@@ -2446,7 +2471,7 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
                 });
             };
 
-            const authRequiredRouteKeys = new Set(['beans', 'coffees', 'statistics', 'import-export', 'profile', 'brew']);
+            const authRequiredRouteKeys = new Set(['beans', 'coffees', 'recipes', 'statistics', 'import-export', 'profile', 'brew']);
             const isAuthDeferredRouteKey = (routeKey) => {
                 const key = normalizeRouteKey(routeKey);
                 if (!key) return false;
@@ -2461,6 +2486,7 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
                 if (key === 'moments') return actions.openGallery?.();
                 if (key === 'beans') return actions.openBeans?.();
                 if (key === 'gear') return actions.openGasList?.();
+                if (key === 'recipes') return actions.openRecipes?.();
                 if (key === 'coffees') return actions.openCoffeeTypes?.();
                 if (key === 'statistics') return actions.openStats?.();
                 if (key === 'preferences') return actions.openPreferences?.();
@@ -2476,6 +2502,7 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
                 ['moments', 'galleryModal'],
                 ['beans', 'beansPage'],
                 ['gear', 'gasPage'],
+                ['recipes', 'recipesPage'],
                 ['coffees', 'coffeeTypesPage'],
                 ['statistics', 'statsPage'],
                 ['preferences', 'preferencesModal'],
@@ -2535,6 +2562,7 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
                 ['openGallery', 'moments'],
                 ['openBeans', 'beans'],
                 ['openGasList', 'gear'],
+                ['openRecipes', 'recipes'],
                 ['openCoffeeTypes', 'coffees'],
                 ['openStats', 'statistics'],
                 ['openPreferences', 'preferences'],
@@ -2559,6 +2587,7 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
                 ['closeStats', 'statistics'],
                 ['closeBeans', 'beans'],
                 ['closeGasList', 'gear'],
+                ['closeRecipes', 'recipes'],
                 ['closeCoffeeTypes', 'coffees'],
                 ['closeBrewFormModal', 'brew']
             ].forEach(([actionName, routeKey]) => {
@@ -2585,6 +2614,7 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
                 beans: () => actions.openBeans?.(),
                 coffees: () => actions.openCoffeeTypes?.(),
                 gear: () => actions.openGasList?.(),
+                recipes: () => actions.openRecipes?.(),
                 statistics: () => actions.openStats?.(),
                 moments: () => actions.openGallery?.()
             };
@@ -2592,6 +2622,7 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
                 beans: () => actions.closeBeans?.(),
                 coffees: () => actions.closeCoffeeTypes?.(),
                 gear: () => actions.closeGasList?.(),
+                recipes: () => actions.closeRecipes?.(),
                 statistics: () => actions.closeStats?.(),
                 moments: () => actions.hideGalleryModal?.()
             };
@@ -2742,6 +2773,7 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
                 'menuBeansBtn',
                 'menuCoffeesBtn',
                 'menuGasBtn',
+                'menuRecipesBtn',
                 'menuGalleryBtn',
                 'menuImportExportBtn',
                 'menuPreferencesBtn',
@@ -2755,6 +2787,7 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
             setBeansState(Array.isArray(seed.beans) ? seed.beans : []);
             setCoffeesState(Array.isArray(seed.coffees) ? seed.coffees : []);
             setGasItemsState(Array.isArray(seed.gasItems) ? seed.gasItems : []);
+            recipesFeature.applySeedRecipes(Array.isArray(seed.recipes) ? seed.recipes : []);
 
             if (seed.pinnedBrewsPreferences && typeof seed.pinnedBrewsPreferences === 'object') {
                 setPinnedBrewsPreferencesState({

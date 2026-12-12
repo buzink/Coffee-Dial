@@ -93,5 +93,116 @@
       "archived": false,
       "createdAt": "2026-01-01T08:00:00.000Z"
     }
+  ],
+  "recipes": [
+    {
+      "id": "recipe-switch-hybrid",
+      "uid": "e2e-user",
+      "name": "Switch Hybrid (test)",
+      "description": "Seed recipe for tests.",
+      "link": "https://example.com/switch-hybrid",
+      "method": "Hario Switch",
+      "dose": 20,
+      "water": 280,
+      "grind": "Medium-coarse",
+      "temp": 90,
+      "gearIds": [
+        "gear-grinder-1"
+      ],
+      "archived": false,
+      "steps": [
+        {
+          "type": "bloom",
+          "startSec": 0,
+          "endSec": 10,
+          "water": 60,
+          "temp": null,
+          "description": "Valve open"
+        },
+        {
+          "type": "pour",
+          "startSec": 40,
+          "endSec": 50,
+          "water": 60,
+          "temp": null,
+          "description": ""
+        },
+        {
+          "type": "custom",
+          "name": "Close valve",
+          "startSec": 75,
+          "endSec": null,
+          "water": null,
+          "temp": null,
+          "description": ""
+        },
+        {
+          "type": "pour",
+          "startSec": 75,
+          "endSec": 90,
+          "water": 160,
+          "temp": 70,
+          "description": "Cooler water"
+        },
+        {
+          "type": "drain",
+          "startSec": 105,
+          "endSec": null,
+          "water": null,
+          "temp": null,
+          "description": "Open the valve"
+        },
+        {
+          "type": "drawdown",
+          "startSec": 105,
+          "endSec": 150,
+          "water": null,
+          "temp": null,
+          "description": ""
+        }
+      ],
+      "createdAt": "2026-12-01T08:00:00.000Z"
+    },
+    {
+      "id": "recipe-v60-basic",
+      "uid": "e2e-user",
+      "name": "Basic V60 (test)",
+      "description": "",
+      "link": "",
+      "method": "V60",
+      "dose": 15,
+      "water": 250,
+      "grind": "24",
+      "temp": 93,
+      "gearIds": [],
+      "archived": false,
+      "steps": [
+        {
+          "type": "bloom",
+          "startSec": 0,
+          "endSec": 45,
+          "water": 45,
+          "temp": null,
+          "description": ""
+        },
+        {
+          "type": "pour",
+          "startSec": 45,
+          "endSec": null,
+          "water": 205,
+          "temp": null,
+          "description": ""
+        },
+        {
+          "type": "drawdown",
+          "startSec": 90,
+          "endSec": 180,
+          "water": null,
+          "temp": null,
+          "description": ""
+        }
+      ],
+      "createdAt": "2026-12-01T08:00:00.000Z"
+    }
   ]
 }

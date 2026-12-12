@@ -231,6 +231,9 @@ export const createActionAssemblies = (deps = {}) => {
         ]),
         gasActions: pick(deps, [
             'applyGasFilterFromQuick',
+            'closeRecipes',
+            'createRecipeFromModal',
+            'openRecipes',
             'bulkAddGearToBrews',
             'cancelGasEditMode',
             'clearGasFilters',

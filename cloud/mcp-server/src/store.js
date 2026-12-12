@@ -8,7 +8,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { ValidationError } from './errors.js';
 
 // Subcollections of users/{uid} that the server may use. mcpLimits holds the write counter.
-export const DATA_COLLECTIONS = Object.freeze(['coffeeTypes', 'beans', 'coffees', 'brewGraphs', 'gear']);
+export const DATA_COLLECTIONS = Object.freeze(['coffeeTypes', 'beans', 'coffees', 'brewGraphs', 'gear', 'recipes']);
 const ALLOWED_COLLECTIONS = new Set([...DATA_COLLECTIONS, 'mcpLimits']);
 
 const UID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;

@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { LimitError, NotFoundError, ValidationError } from './errors.js';
 import { Store } from './store.js';
 import * as entities from './entities.js';
-import { BREW_SHAPE, GEAR_SHAPE, COFFEE_SHAPE, BAG_SHAPE } from './validate.js';
+import { BREW_SHAPE, GEAR_SHAPE, COFFEE_SHAPE, BAG_SHAPE, RECIPE_SHAPE } from './validate.js';
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 const WRITE = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false };
@@ -72,9 +72,16 @@ export function createMcpServer({ cfg, db, uid, log = () => {} }) {
     annotations: READ_ONLY,
   }, (args) => entities.listGear(store, args, cfg));
 
+  tool('list_recipes', {
+    title: 'List recipes',
+    description: 'List the user\'s brew recipes: method, dose, water, grind, temperature, linked gear and timed steps (bloom, pour, swirl, drain, drawdown, steep, custom).',
+    inputSchema: z.object({ limit: listLimit(cfg), includeArchived: z.boolean().optional() }),
+    annotations: READ_ONLY,
+  }, (args) => entities.listRecipes(store, args, cfg));
+
   tool('get_analysis', {
     title: 'Analysis summary',
-    description: 'Counts and average ratings per brew method and per bag, computed on the server. Unrated brews are counted but not averaged.',
+    description: 'Counts and average ratings per brew method, per bag and per recipe, computed on the server. Unrated brews are counted but not averaged.',
     inputSchema: z.object({}),
     annotations: READ_ONLY,
   }, () => entities.getAnalysis(store));
@@ -113,6 +120,15 @@ export function createMcpServer({ cfg, db, uid, log = () => {} }) {
     inputSchema: z.object(GEAR_SHAPE).passthrough(),
     annotations: WRITE,
   }, (args) => entities.upsertGear(store, cfg, args));
+
+  tool('upsert_recipe', {
+    title: 'Add or change a recipe',
+    description: `Add a brew recipe or change one by id: name, description, link, method, dose (g), water (g), grind, temp (°C), gearIds and steps. `
+      + 'Each step has a type (bloom, pour, swirl, drain, drawdown, steep, custom), startSec, optional endSec, water (g, bloom and pour only), '
+      + `an optional temp override and a description; a custom step also has a name. Sending steps replaces all steps. ${APPLY_NOTE}`,
+    inputSchema: z.object(RECIPE_SHAPE).passthrough(),
+    annotations: WRITE,
+  }, (args) => entities.upsertRecipe(store, cfg, args));
 
   return server;
 }

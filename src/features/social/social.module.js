@@ -195,7 +195,7 @@ export const createSocialModule = ({
     };
 
     const syncFriendViewSelectValues = (value) => {
-        ['viewSelect', 'beansViewSelect', 'coffeeTypesViewSelect', 'gasViewSelect'].forEach((id) => {
+        ['viewSelect', 'beansViewSelect', 'coffeeTypesViewSelect', 'gasViewSelect', 'recipesViewSelect'].forEach((id) => {
             const el = document.getElementById(id);
             if (el) el.value = value;
         });
@@ -232,6 +232,7 @@ export const createSocialModule = ({
         populateSelect(document.getElementById('beansViewSelect'), 'bags');
         populateSelect(document.getElementById('coffeeTypesViewSelect'), 'coffees');
         populateSelect(document.getElementById('gasViewSelect'), 'gear');
+        populateSelect(document.getElementById('recipesViewSelect'), 'recipes');
 
         // Statistics keeps its own choice: the page can open (e.g. after a refresh) before
         // the following list arrives, so add the friends now and keep what it shows.

@@ -187,3 +187,43 @@ describe('write limit and document size', () => {
     assert.equal(r.isError, false, r.text);
   });
 });
+
+describe('recipes', () => {
+  it('upsert_recipe stores sorted steps, drops water on non-pour steps and lists the recipe', async () => {
+    const gear = await call(client, 'upsert_gear', { name: 'Switch', type: 'brewer', apply: true });
+    const r = await call(client, 'upsert_recipe', {
+      name: 'Switch Hybrid',
+      method: 'Hario Switch',
+      dose: 20,
+      water: 280,
+      temp: 90,
+      gearIds: [gear.data.id],
+      steps: [
+        { type: 'pour', startSec: 40, endSec: 50, water: 60 },
+        { type: 'bloom', startSec: 0, endSec: 10, water: 60 },
+        { type: 'drain', startSec: 105, water: 30 },
+        { type: 'custom', name: 'Close valve', startSec: 75 },
+      ],
+      apply: true,
+    });
+    assert.equal(r.isError, false, r.text);
+    const stored = (await docs('writer-uid', 'recipes'))[0].data();
+    assert.deepEqual(stored.steps.map((s) => s.type), ['bloom', 'pour', 'custom', 'drain']);
+    assert.equal(stored.steps[3].water, null);
+    assert.equal(stored.steps[2].name, 'Close valve');
+    assert.equal(stored.uid, 'writer-uid');
+
+    const list = await call(client, 'list_recipes', {});
+    assert.equal(list.isError, false, list.text);
+    assert.equal(list.data.items[0].name, 'Switch Hybrid');
+    assert.equal(list.data.items[0].gear[0].name, 'Switch');
+  });
+
+  it('a recipe needs a name and only known step types', async () => {
+    const noName = await call(client, 'upsert_recipe', { method: 'V60', apply: true });
+    assert.equal(noName.isError, true);
+    const badStep = await call(client, 'upsert_recipe', { name: 'X', steps: [{ type: 'stir', startSec: 0 }], apply: true });
+    assert.equal(badStep.isError, true);
+    assert.equal((await docs('writer-uid', 'recipes')).length, 0);
+  });
+});

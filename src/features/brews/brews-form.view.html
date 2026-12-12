@@ -113,6 +113,13 @@
                          </div>
                          
                         <div id="extractionBody" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                            <!-- Recipe: picking one fills method, gear, dose, water, grind and temp (with undo) -->
+                            <div id="brewRecipeFieldWrap" class="hidden">
+                                <label for="brewRecipeSelect" class="block text-xs font-medium text-coffee-600 dark:text-[#a8a29e] mb-1 uppercase tracking-wide">Recipe</label>
+                                <select id="brewRecipeSelect" aria-label="Recipe" class="w-full bg-coffee-50 dark:bg-[#1c1917] border border-coffee-200 dark:border-[#44403c] rounded-lg px-3 py-2 text-sm text-coffee-900 dark:text-white focus:bg-white dark:focus:bg-[#0c0a09] cursor-pointer">
+                                    <option value="">No recipe</option>
+                                </select>
+                            </div>
                             <div>
                                 <label class="block text-xs font-medium text-coffee-600 dark:text-[#a8a29e] mb-1 uppercase tracking-wide">Brewing method</label>
                                 <select id="method" aria-label="Brewing method" name="method" data-action-change="toggleMethodOther()" class="w-full bg-coffee-50 dark:bg-[#1c1917] border border-coffee-200 dark:border-[#44403c] rounded-lg px-3 py-2 text-sm text-coffee-900 dark:text-white focus:bg-white dark:focus:bg-[#0c0a09] cursor-pointer">

@@ -96,6 +96,43 @@ export const GEAR_SHAPE = {
   apply: applyFlag,
 };
 
+const webUrl = z.string().trim().max(500).refine((value) => {
+  if (value === '') return true;
+  try {
+    return ['https:', 'http:'].includes(new URL(value).protocol);
+  } catch {
+    return false;
+  }
+}, 'must be a web address (https://...)').nullable();
+
+export const RECIPE_STEP_TYPES = ['bloom', 'pour', 'swirl', 'drain', 'drawdown', 'steep', 'custom'];
+const seconds = z.number().int().min(0).max(36000);
+const RECIPE_STEP = z.object({
+  type: z.enum(RECIPE_STEP_TYPES),
+  name: text(80).optional().describe('Only for a custom step, for example "Close valve"'),
+  startSec: seconds.describe('Start time in seconds from the start of the brew'),
+  endSec: seconds.nullable().optional().describe('End time in seconds; leave out or null when the step has no end'),
+  water: nullableAmount(5000).optional().describe('Grams of water poured in this step; bloom and pour only'),
+  temp: z.number().finite().min(0).max(120).nullable().optional().describe('Override of the recipe temperature for this step, in °C'),
+  description: text(1000).optional(),
+}).strict();
+
+export const RECIPE_SHAPE = {
+  id: docId.optional(),
+  name: text(200).optional(),
+  description: text(5000).optional(),
+  link: webUrl.optional(),
+  method: text(80).optional(),
+  dose: nullableAmount(1000).optional(),
+  water: nullableAmount(10000).optional(),
+  grind: text(120).optional(),
+  temp: z.number().finite().min(0).max(120).nullable().optional(),
+  gearIds: z.array(docId).max(20).optional(),
+  steps: z.array(RECIPE_STEP).max(60).optional(),
+  archived: z.boolean().optional(),
+  apply: applyFlag,
+};
+
 const COFFEE_DETAILS = ['roaster', 'farmer', 'origin', 'originMicroRegion', 'originMacroRegion', 'variety', 'processing', 'roast', 'roastType', 'decaf', 'beanType', 'name'];
 const BAG_DETAILS = ['coffeeTypeId', 'stock', 'price', 'shopUrl', 'archived', 'frozen', 'openedDate', 'archivedDate', 'frozenDate', 'roastDate'];
 const BREW_DETAILS = ['beanId', 'gearIds', 'method', 'grind', 'weight', 'ratio', 'time', 'temp', 'drink', 'notes', 'improve', 'firstDrip', 'maxFlow', 'avgFlow', 'grinder'];
@@ -128,6 +165,10 @@ export const HINTS = {
   gear: {
     ...hintFor(COFFEE_DETAILS, COFFEE_HINT),
     beansLeft: BEANS_LEFT_HINT,
+  },
+  recipe: {
+    ...hintFor(COFFEE_DETAILS, COFFEE_HINT),
+    ...hintFor(BAG_DETAILS, BAG_HINT),
   },
 };
 

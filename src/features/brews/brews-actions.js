@@ -46,7 +46,8 @@ export const createBrewsActionsModule = ({
     setSelectedBrewGearIds,
     openBrewFormModal,
     ensureBrewsFormModalMounted,
-    addBeanToLocalState
+    addBeanToLocalState,
+    getBrewRecipeField = () => null
 }) => {
     const brewsVm = createBrewsVmModule();
     const {
@@ -439,6 +440,7 @@ export const createBrewsActionsModule = ({
         clearPendingAIBeanImageFile();
         if (scale()?.resetCaptureData) scale().resetCaptureData();
         if (scale()?.setRecipeSteps) scale().setRecipeSteps([]);
+        getBrewRecipeField()?.clear();
         if (scale()?.applyGraphTogglePrefsForMethod) scale().applyGraphTogglePrefsForMethod();
         setAiAddVisibility(true);
     };
@@ -551,6 +553,12 @@ export const createBrewsActionsModule = ({
 
         const recipeSteps = scale()?.getRecipeSteps?.();
         d.recipeSteps = recipeSteps && recipeSteps.length ? recipeSteps : [];
+
+        // The recipe this brew followed: its link and a copy as it is now (recipeSteps above are
+        // the steps the scale recorded, not the recipe's steps).
+        const recipeLink = getBrewRecipeField()?.getLink?.() || { recipeId: null, recipe: null };
+        d.recipeId = recipeLink.recipeId || null;
+        d.recipe = recipeLink.recipe || null;
 
         const beanData = { ...coffeeFields, updatedAt: new Date().toISOString() };
 

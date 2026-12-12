@@ -1,6 +1,6 @@
 # Coffee Dial MCP server
 
-A remote [MCP](https://modelcontextprotocol.io) server that lets Claude (Claude Code and claude.ai) read and change a signed-in user's Coffee Dial data: coffees, bags, brews, gear and analyses. It runs on Google Cloud Run in project `coffee-dial-buzink` and talks to Firestore with the Admin SDK.
+A remote [MCP](https://modelcontextprotocol.io) server that lets Claude (Claude Code and claude.ai) read and change a signed-in user's Coffee Dial data: coffees, bags, brews, gear, recipes and analyses. It runs on Google Cloud Run in project `coffee-dial-buzink` and talks to Firestore with the Admin SDK.
 
 Every user sees only their own data. The Firebase uid of the signed-in account is the only key for Firestore paths, and every path is built under `users/{uid}`.
 
@@ -12,12 +12,14 @@ Every user sees only their own data. The Firebase uid of the signed-in account i
 | `list_bags` | read | Bags (`users/{uid}/beans`), with calculated `beansLeft` |
 | `list_brews` | read | Brews (`users/{uid}/coffees`), newest first; filter by bag or method |
 | `list_gear` | read | Gear (`users/{uid}/gear`) |
-| `get_analysis` | read | Counts and average ratings per method and per bag, computed on the server |
+| `list_recipes` | read | Recipes (`users/{uid}/recipes`): method, dose, water, grind, temperature, gear and timed steps |
+| `get_analysis` | read | Counts and average ratings per method, per bag and per recipe, computed on the server |
 | `get_brew_graph` | read, on request | Scale capture of one brew (`users/{uid}/brewGraphs`) |
 | `upsert_coffee` | write | Add or change a coffee |
 | `upsert_bag` | write | Add or change a bag |
 | `upsert_brew` | write | Add or change a brew |
 | `upsert_gear` | write | Add or change gear |
+| `upsert_recipe` | write | Add or change a recipe; sending `steps` replaces all steps |
 
 Every write tool takes `apply` (default `false`). With `false` it only returns the proposed change, with the fields that differ and any side effects. With `true` it writes.
 

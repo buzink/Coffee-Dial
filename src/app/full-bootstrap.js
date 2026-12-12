@@ -18,6 +18,7 @@ import { mountBrewsPinArtView, mountBrewsTableView } from '../features/brews/bre
 import { mountBeansTableView } from '../features/beans/beans.mount.js';
 import { mountCoffeeTypesTableView } from '../features/coffees/coffee-types.mount.js';
 import { mountGasTableView } from '../features/gas/gas.mount.js';
+import { mountRecipesView } from '../features/recipes/recipes.mount.js';
 import { mountUiShellView } from '../features/ui-shell/ui-shell.mount.js';
 import { mountOverlayHostView } from '../core/overlay-host.mount.js';
 
@@ -65,6 +66,7 @@ export const startFullApp = async ({ actionName = null } = {}) => {
                 mountBeansTableView(),
                 mountCoffeeTypesTableView(),
                 mountGasTableView(),
+                mountRecipesView(),
                 mountOverlayHostView()
             ]);
             logTimeF('all UI views mounted');

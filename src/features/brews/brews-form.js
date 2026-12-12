@@ -9,7 +9,7 @@ document.addEventListener('change', (event) => {
     if (Number.isFinite(seconds)) field.value = formatBrewTimeInput(seconds);
 });
 
-export const createBrewsFormModule = ({ setRating, setNotesMode, getCoffeeScale, getGasItems, fillBeanDetails }) => {
+export const createBrewsFormModule = ({ setRating, setNotesMode, getCoffeeScale, getGasItems, fillBeanDetails, getBrewRecipeField = () => null }) => {
     let brewGearSelection = new Set();
     let hasBoundBrewGearUi = false;
     let includeArchivedGearInForm = false;
@@ -255,6 +255,7 @@ export const createBrewsFormModule = ({ setRating, setNotesMode, getCoffeeScale,
         applyBrewGraphToForm(c);
 
         if (coffeeScale?.setRecipeSteps) coffeeScale.setRecipeSteps(c.recipeSteps || []);
+        getBrewRecipeField()?.setFromBrew(c);
 
         applyBrewGraphStatsToForm(c, coffeeScale);
     };

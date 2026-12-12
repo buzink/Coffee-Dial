@@ -1,0 +1,52 @@
+<div id="recipesPage" data-feature-root="recipes" data-app-page="recipes" class="hidden">
+    <div class="app-page-panel">
+        <div class="app-page-head">
+            <h3 class="app-page-title font-bold text-xl text-coffee-900 dark:text-white flex items-center gap-2">
+                <i class="fa-solid fa-list-ol text-coffee-600 dark:text-[#d6ccc2]"></i> Recipes
+            </h3>
+        </div>
+        <div>
+            <div class="app-table-frame bg-white dark:bg-[#292524] rounded-xl shadow-lg border border-coffee-100 dark:border-[#44403c] overflow-hidden">
+                <div class="app-table-tools bg-coffee-100/50 dark:bg-[#1c1917] p-1.5 space-y-1.5 border-b border-coffee-200 dark:border-[#44403c]">
+                    <div class="flex items-center gap-1.5">
+                        <select id="recipesViewSelect" aria-label="Recipes view" class="hidden bg-white dark:bg-[#292524] border border-coffee-100 dark:border-[#44403c] text-coffee-900 dark:text-white text-sm rounded-lg block p-2.5 shadow-sm font-bold min-w-[150px]">
+                            <option value="mine">My recipes</option>
+                        </select>
+                        <select id="recipesMethodFilter" aria-label="Filter recipes by method" class="bg-white dark:bg-[#292524] border border-coffee-100 dark:border-[#44403c] text-coffee-900 dark:text-white text-sm rounded-lg block p-2.5 shadow-sm font-bold min-w-[150px]">
+                            <option value="">All methods</option>
+                        </select>
+                        <div class="relative flex-1">
+                            <input id="recipesSearch" type="text" placeholder="Search recipes..." class="block w-full p-2.5 pl-3 text-sm text-coffee-900 border border-coffee-100 rounded-lg bg-white dark:bg-[#292524] dark:border-[#44403c] dark:placeholder-[#57534e] dark:text-white focus:ring-1 focus:ring-coffee-500 focus:border-coffee-500 shadow-sm transition-all">
+                        </div>
+                        <label class="recipes-archived-toggle text-xs text-coffee-600 dark:text-[#a8a29e] flex items-center gap-1.5 px-2 whitespace-nowrap cursor-pointer">
+                            <input id="recipesShowArchived" type="checkbox"> Archived
+                        </label>
+                    </div>
+                </div>
+                <div id="recipesGrid" class="recipes-grid"></div>
+                <div id="recipesEmpty" class="hidden text-center py-8 text-coffee-400 dark:text-[#57534e] bg-white dark:bg-[#292524]">
+                    <p>No recipes saved yet.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="recipeSheetOverlay" class="app-sheet recipe-sheet hidden fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div id="recipeSheetPanel" class="app-sheet-panel bg-white dark:bg-[#292524] w-full rounded-2xl shadow-2xl overflow-hidden border border-coffee-200 dark:border-[#44403c] flex flex-col max-h-[85vh]">
+        <div class="app-sheet-head bg-coffee-100 dark:bg-[#1c1917] p-4 border-b border-coffee-200 dark:border-[#44403c] relative">
+            <span class="app-sheet-type"><i class="fa-solid fa-list-ol"></i> Recipe</span>
+            <div class="app-sheet-actions absolute top-3 right-3 flex items-center gap-1">
+                <button type="button" data-recipe-action="edit" id="recipeSheetEditBtn" class="w-11 h-11 flex items-center justify-center text-coffee-400 hover:text-coffee-800 dark:text-[#57534e] dark:hover:text-white transition-colors" title="Edit">
+                    <i class="fa-solid fa-pen-to-square text-lg"></i>
+                </button>
+                <button type="button" data-recipe-action="close" class="app-sheet-close" title="Close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="app-card-title-block pr-36">
+                <h3 id="recipeSheetTitle" class="text-lg font-bold text-coffee-900 dark:text-white leading-tight mb-1"></h3>
+                <p id="recipeSheetSubtitle" class="text-xs text-coffee-500 dark:text-[#a8a29e]"></p>
+            </div>
+        </div>
+        <div id="recipeSheetBody" class="recipe-sheet-body overflow-y-auto p-4"></div>
+    </div>
+</div>

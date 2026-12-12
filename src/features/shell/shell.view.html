@@ -7,6 +7,7 @@
             <span data-title-page="beans"><i class="fa-solid fa-coffee-bag"></i>Bags</span>
             <span data-title-page="coffees"><i class="fa-solid fa-seedling"></i>Coffees</span>
             <span data-title-page="gear"><i class="fa-solid fa-screwdriver-wrench"></i>Gear</span>
+            <span data-title-page="recipes"><i class="fa-solid fa-list-ol"></i>Recipes</span>
             <span data-title-page="statistics"><i class="fa-solid fa-chart-pie"></i>Statistics</span>
             <span data-title-page="moments"><i class="fa-solid fa-images"></i>Moments</span>
         </div>
@@ -16,6 +17,7 @@
             <button type="button" data-nav-page="beans" data-action-click="openBeans()" class="app-header-nav-item"><i class="fa-solid fa-coffee-bag" aria-hidden="true"></i><span>Bags</span></button>
             <button type="button" data-nav-page="coffees" data-action-click="openCoffeeTypes()" class="app-header-nav-item"><i class="fa-solid fa-seedling" aria-hidden="true"></i><span>Coffees</span></button>
             <button type="button" data-nav-page="gear" data-action-click="openGasList()" class="app-header-nav-item"><i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i><span>Gear</span></button>
+            <button type="button" data-nav-page="recipes" data-action-click="openRecipes()" class="app-header-nav-item"><i class="fa-solid fa-list-ol" aria-hidden="true"></i><span>Recipes</span></button>
             <button type="button" data-nav-page="statistics" data-action-click="openStats()" class="app-header-nav-item"><i class="fa-solid fa-chart-pie" aria-hidden="true"></i><span>Statistics</span></button>
             <button type="button" data-nav-page="moments" data-action-click="openGallery()" class="app-header-nav-item"><i class="fa-solid fa-images" aria-hidden="true"></i><span>Moments</span></button>
         </nav>
@@ -62,6 +64,9 @@
                     </button>
                     <button id="menuGasBtn" data-action-click="openGasList(); toggleMainMenu(null)" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#44403c] text-coffee-900 dark:text-[#d6ccc2] flex items-center gap-2">
                         <i class="fa-solid fa-screwdriver-wrench w-4 text-center"></i> <span>Gear</span>
+                    </button>
+                    <button id="menuRecipesBtn" data-action-click="openRecipes(); toggleMainMenu(null)" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#44403c] text-coffee-900 dark:text-[#d6ccc2] flex items-center gap-2">
+                        <i class="fa-solid fa-list-ol w-4 text-center"></i> <span>Recipes</span>
                     </button>
                     <button id="menuStatsBtn" data-action-click="openStats(); toggleMainMenu(null)" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#44403c] text-coffee-900 dark:text-[#d6ccc2] flex items-center gap-2">
                         <i class="fa-solid fa-chart-pie w-4 text-center"></i> <span>Statistics</span>
