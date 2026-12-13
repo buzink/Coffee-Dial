@@ -1197,6 +1197,21 @@
 /* Recipes page: cards with a step timeline */
 .recipes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 0.75rem; padding: 0.75rem; }
 .recipes-grid:empty { display: none; }
+/* Toolbar: on a phone the selects share the first row and search gets a full row below;
+   from 768px everything sits on one row, like the other pages. */
+.recipes-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; }
+.recipes-tools > select { flex: 1 1 0; min-width: 0; }
+.recipes-tools > select.hidden { display: none; }
+.recipes-tools > .recipes-search { flex: 1 1 100%; min-width: 0; }
+@media (min-width: 768px) {
+    .recipes-tools { flex-wrap: nowrap; }
+    .recipes-tools > select { flex: 0 0 auto; min-width: 150px; }
+    .recipes-tools > .recipes-search { flex: 1 1 auto; }
+}
+/* Archived recipes follow the active ones under their own header, like Finished on the bags page. */
+.recipes-group-head { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.25rem 0; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.025em; text-transform: uppercase; color: #6b7280; }
+.dark .recipes-group-head { color: #a8a29e; }
+.recipe-card.is-archived { opacity: 0.75; }
 .recipe-card { background: #fff; border: 1px solid #eaddd7; border-radius: 0.75rem; padding: 0.75rem; cursor: pointer; display: flex; flex-direction: column; gap: 0.4rem; transition: border-color 120ms ease, box-shadow 120ms ease; }
 .recipe-card:hover, .recipe-card:focus-visible { border-color: #a18e84; box-shadow: 0 2px 8px rgba(74, 59, 50, 0.08); outline: none; }
 .dark .recipe-card { background: #1c1917; border-color: #44403c; }

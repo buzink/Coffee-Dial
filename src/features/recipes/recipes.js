@@ -176,9 +176,7 @@ export const createRecipesFeature = ({
         if (methodSelect && methodSelect.options.length <= 1) {
             RECIPE_METHODS.forEach((method) => methodSelect.add(new Option(method, method)));
         }
-        ['recipesMethodFilter', 'recipesShowArchived'].forEach((id) =>
-            document.getElementById(id)?.addEventListener('change', renderPage)
-        );
+        methodSelect?.addEventListener('change', renderPage);
         document.getElementById('recipesSearch')?.addEventListener('input', renderPage);
         // Viewing a friend's recipes uses the same view switch as the other pages.
         document.getElementById('recipesViewSelect')?.addEventListener('change', (event) => {
@@ -205,33 +203,35 @@ export const createRecipesFeature = ({
         const uid = viewUid();
         ensureSubscribed(uid);
         const method = document.getElementById('recipesMethodFilter')?.value || '';
-        const showArchived = !!document.getElementById('recipesShowArchived')?.checked;
         const search = (document.getElementById('recipesSearch')?.value || '').trim().toLowerCase();
         const mine = isMineView();
         const rows = recipesFor(uid)
-            .filter((recipe) => (showArchived ? recipe.archived : !recipe.archived))
             .filter((recipe) => !method || recipe.method === method)
             .filter((recipe) => !search || `${recipe.name || ''} ${recipe.description || ''}`.toLowerCase().includes(search))
             .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
         empty.classList.toggle('hidden', rows.length > 0);
         empty.querySelector('p').textContent = recipesFor(uid).length ? 'No recipes match.' : 'No recipes saved yet.';
-        grid.innerHTML = rows
-            .map((recipe) => {
-                const stats = brewStatsFor(recipe.id);
-                const statsText = stats.count
-                    ? `${stats.count} brew${stats.count === 1 ? '' : 's'}${stats.avg !== null ? ` · <i class="fa-solid fa-star"></i> ${fmtNum(stats.avg)}` : ''}`
-                    : 'No brews yet';
-                return `<article class="recipe-card" data-recipe-id="${esc(recipe.id)}" tabindex="0">
-                    <div class="recipe-card-head">
-                        <h4 class="recipe-card-name">${esc(recipe.name || 'Untitled recipe')}</h4>
-                        ${mine && !recipe.archived ? `<button type="button" class="recipe-brew-btn" data-recipe-brew="${esc(recipe.id)}" title="Brew this"><i class="fa-solid fa-mug-hot"></i><span>Brew this</span></button>` : ''}
-                    </div>
-                    <p class="recipe-card-meta">${recipeSummaryLine(recipe) || '&nbsp;'}</p>
-                    ${timelineHtml(recipe.steps)}
-                    <p class="recipe-card-stats">${statsText}</p>
-                </article>`;
-            })
-            .join('');
+        const cardHtml = (recipe) => {
+            const stats = brewStatsFor(recipe.id);
+            const statsText = stats.count
+                ? `${stats.count} brew${stats.count === 1 ? '' : 's'}${stats.avg !== null ? ` · <i class="fa-solid fa-star"></i> ${fmtNum(stats.avg)}` : ''}`
+                : 'No brews yet';
+            return `<article class="recipe-card${recipe.archived ? ' is-archived' : ''}" data-recipe-id="${esc(recipe.id)}" tabindex="0">
+                <div class="recipe-card-head">
+                    <h4 class="recipe-card-name">${esc(recipe.name || 'Untitled recipe')}</h4>
+                    ${mine && !recipe.archived ? `<button type="button" class="recipe-brew-btn" data-recipe-brew="${esc(recipe.id)}" title="Brew this"><i class="fa-solid fa-mug-hot"></i><span>Brew this</span></button>` : ''}
+                </div>
+                <p class="recipe-card-meta">${recipeSummaryLine(recipe) || '&nbsp;'}</p>
+                ${timelineHtml(recipe.steps)}
+                <p class="recipe-card-stats">${statsText}</p>
+            </article>`;
+        };
+        const active = rows.filter((recipe) => !recipe.archived);
+        const archived = rows.filter((recipe) => recipe.archived);
+        grid.innerHTML = active.map(cardHtml).join('')
+            + (archived.length
+                ? `<div class="recipes-group-head"><i class="fa-solid fa-box-archive"></i>Archived</div>${archived.map(cardHtml).join('')}`
+                : '');
     }
 
     const openRecipes = () => {

@@ -8,19 +8,16 @@
         <div>
             <div class="app-table-frame bg-white dark:bg-[#292524] rounded-xl shadow-lg border border-coffee-100 dark:border-[#44403c] overflow-hidden">
                 <div class="app-table-tools bg-coffee-100/50 dark:bg-[#1c1917] p-1.5 space-y-1.5 border-b border-coffee-200 dark:border-[#44403c]">
-                    <div class="flex items-center gap-1.5">
-                        <select id="recipesViewSelect" aria-label="Recipes view" class="hidden bg-white dark:bg-[#292524] border border-coffee-100 dark:border-[#44403c] text-coffee-900 dark:text-white text-sm rounded-lg block p-2.5 shadow-sm font-bold min-w-[150px]">
+                    <div class="recipes-tools">
+                        <select id="recipesViewSelect" aria-label="Recipes view" class="hidden bg-white dark:bg-[#292524] border border-coffee-100 dark:border-[#44403c] text-coffee-900 dark:text-white text-sm rounded-lg block p-2.5 shadow-sm font-bold">
                             <option value="mine">My recipes</option>
                         </select>
-                        <select id="recipesMethodFilter" aria-label="Filter recipes by method" class="bg-white dark:bg-[#292524] border border-coffee-100 dark:border-[#44403c] text-coffee-900 dark:text-white text-sm rounded-lg block p-2.5 shadow-sm font-bold min-w-[150px]">
+                        <select id="recipesMethodFilter" aria-label="Filter recipes by method" class="bg-white dark:bg-[#292524] border border-coffee-100 dark:border-[#44403c] text-coffee-900 dark:text-white text-sm rounded-lg block p-2.5 shadow-sm font-bold">
                             <option value="">All methods</option>
                         </select>
-                        <div class="relative flex-1">
+                        <div class="recipes-search relative">
                             <input id="recipesSearch" type="text" placeholder="Search recipes..." class="block w-full p-2.5 pl-3 text-sm text-coffee-900 border border-coffee-100 rounded-lg bg-white dark:bg-[#292524] dark:border-[#44403c] dark:placeholder-[#57534e] dark:text-white focus:ring-1 focus:ring-coffee-500 focus:border-coffee-500 shadow-sm transition-all">
                         </div>
-                        <label class="recipes-archived-toggle text-xs text-coffee-600 dark:text-[#a8a29e] flex items-center gap-1.5 px-2 whitespace-nowrap cursor-pointer">
-                            <input id="recipesShowArchived" type="checkbox"> Archived
-                        </label>
                     </div>
                 </div>
                 <div id="recipesGrid" class="recipes-grid"></div>
