@@ -210,6 +210,20 @@
                                 <div><label for="graphAvgFlow" class="block text-[10px] font-bold text-coffee-500 dark:text-[#78716c] mb-1 uppercase text-center">Avg flow</label><input type="number" step="any" id="graphAvgFlow" class="w-full text-center font-mono bg-white dark:bg-[#1c1917] border border-coffee-200 dark:border-[#44403c] rounded px-2 py-1.5 text-sm text-coffee-900 dark:text-white focus:ring-1 focus:ring-coffee-500"></div>
                             </div>
 
+                            <!-- Scale control buttons: full-width row at the bottom of Extraction -->
+                            <div class="brew-scale-actions grid grid-cols-3 gap-2">
+                                 <button id="brewWeighBtn" type="button" title="Weigh" class="graph-action-btn w-full h-11 rounded-lg flex items-center justify-center gap-1.5 text-sm font-semibold">
+                                     <i class="fa-solid fa-scale-balanced"></i><span>Weigh</span>
+                                 </button>
+                                 <button id="brewTimerBtn" type="button" title="Start timer" class="graph-action-btn w-full h-11 rounded-lg flex items-center justify-center gap-1.5 text-sm font-semibold">
+                                     <i class="fa-solid fa-play"></i><span>Timer</span>
+                                 </button>
+                                 <button id="brewResetScaleBtn" type="button" title="Reset scale" class="graph-action-btn w-full h-11 rounded-lg flex items-center justify-center gap-1.5 text-sm font-semibold">
+                                     <i class="fa-solid fa-rotate-left"></i><span>Reset</span>
+                                 </button>
+                             </div>
+
+
                             <!-- Scale capture options -->
                             <div class="graph-toggle-grid brew-full-row grid gap-2 w-full">
                                 <label for="graphAutoStartToggle" class="graph-toggle-row w-full flex items-center justify-between gap-2 py-2 cursor-pointer">
@@ -241,19 +255,6 @@
                                     </span>
                                 </label>
                             </div>
-
-                            <!-- Scale control buttons: full-width row at the bottom of Extraction -->
-                            <div class="brew-scale-actions grid grid-cols-3 gap-2">
-                                 <button id="brewWeighBtn" type="button" title="Weigh" class="graph-action-btn w-full h-11 rounded-lg flex items-center justify-center gap-1.5 text-sm font-semibold">
-                                     <i class="fa-solid fa-scale-balanced"></i><span>Weigh</span>
-                                 </button>
-                                 <button id="brewTimerBtn" type="button" title="Start timer" class="graph-action-btn w-full h-11 rounded-lg flex items-center justify-center gap-1.5 text-sm font-semibold">
-                                     <i class="fa-solid fa-play"></i><span>Timer</span>
-                                 </button>
-                                 <button id="brewResetScaleBtn" type="button" title="Reset scale" class="graph-action-btn w-full h-11 rounded-lg flex items-center justify-center gap-1.5 text-sm font-semibold">
-                                     <i class="fa-solid fa-rotate-left"></i><span>Reset</span>
-                                 </button>
-                             </div>
 
                             <!-- Pours and swirls detected during the capture -->
                             <div id="graphEventLog" class="brew-full-row space-y-0.5 text-[10px] text-gray-400 dark:text-[#78716c]"></div>

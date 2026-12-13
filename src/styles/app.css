@@ -112,6 +112,9 @@
         /* Each switch has a 44x44px tap area: the track gets invisible padding that the negative margin takes back out of the layout. */
         :has(> .toggle-checkbox) { flex-shrink: 0; }
         .toggle-label { box-sizing: content-box; padding: 0.75rem 0.125rem; margin: -0.75rem -0.125rem; background-clip: content-box; }
+        /* The radius is drawn on the padded box; minus the padding (2px across, 12px down) the
+           visible track must keep a 10px round end, or it turns into a drop shape. */
+        .toggle-label.rounded-full { border-radius: 12px / 22px; }
 
         /* AI Loading and Flash Animations */
         .ai-loading-pulse { animation: ai-pulse 1.5s infinite; }
