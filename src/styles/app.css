@@ -196,6 +196,45 @@
         /* Brew graph, capture toggles and event log in the Extraction section span the whole row. */
         .brew-full-row { grid-column: 1 / -1; }
         #graphEventLog:empty { display: none; }
+        /* A disabled capture toggle (the coach without a recipe) is greyed out. */
+        .graph-toggle-row:has(.toggle-checkbox:disabled) { opacity: 0.45; cursor: not-allowed; }
+        .graph-toggle-row:has(.toggle-checkbox:disabled) :is(.toggle-checkbox, .toggle-label) { cursor: not-allowed; }
+        /* Brew coach: a fixed banner above the graph with the running time and the next step.
+           Its colour follows the phase: ready, step coming up, step under way, waiting, done. */
+        .brew-coach {
+            display: flex; align-items: center; gap: 1rem;
+            padding: 0.75rem 1rem; border-radius: 0.75rem;
+            background: #f5efe8; color: #292524;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        .dark .brew-coach { background: #3a3431; color: #fafaf9; }
+        .brew-coach.hidden { display: none; }
+        .brew-coach-clock {
+            font-size: 3rem; line-height: 1; font-weight: 800;
+            font-variant-numeric: tabular-nums; letter-spacing: -0.02em;
+            min-width: 6.5rem; flex-shrink: 0;
+        }
+        .brew-coach-body { min-width: 0; flex: 1; }
+        .brew-coach-tag {
+            display: inline-flex; align-items: center; gap: 0.35rem;
+            font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.85;
+        }
+        .brew-coach-headline { font-size: 1.25rem; line-height: 1.2; font-weight: 700; }
+        .brew-coach-detail { font-size: 0.8rem; line-height: 1.25; opacity: 0.9; margin-top: 0.15rem; }
+        .brew-coach-after { font-size: 0.75rem; font-weight: 600; opacity: 0.8; margin-top: 0.25rem; }
+        .brew-coach[data-phase="soon"], .dark .brew-coach[data-phase="soon"] { background: #f59e0b; color: #1c1917; animation: brew-coach-pulse 1s ease-in-out infinite; }
+        .brew-coach[data-phase="now"], .dark .brew-coach[data-phase="now"] { background: #059669; color: #ffffff; }
+        .brew-coach[data-phase="wait"], .dark .brew-coach[data-phase="wait"] { background: #0369a1; color: #ffffff; }
+        .brew-coach[data-phase="done"], .dark .brew-coach[data-phase="done"] { background: #57534e; color: #ffffff; }
+        @keyframes brew-coach-pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.55); }
+            50% { box-shadow: 0 0 0 6px rgba(245, 158, 11, 0); }
+        }
+        @media (prefers-reduced-motion: reduce) { .brew-coach[data-phase="soon"] { animation: none; } }
+        @media (max-width: 420px) {
+            .brew-coach-clock { font-size: 2.5rem; min-width: 5.25rem; }
+            .brew-coach-headline { font-size: 1.1rem; }
+        }
         /* Brew graph dialog: the canvas keeps its height when a brew has no graph, the message
            sits on top of it, so the dialog does not jump while paging between brews. */
         .card-graph-frame { position: relative; }
@@ -285,7 +324,7 @@
             #extractionBody > .brew-half-narrow { grid-column: auto; }
         }
         @media (min-width: 768px) {
-            #extractionBody .graph-toggle-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            #extractionBody .graph-toggle-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 1.5rem; }
         }
         /* The edit button beside "Select saved bag" must not make that label row taller, so
            the Bag section has the same space under its heading as Extraction and Cupping. */

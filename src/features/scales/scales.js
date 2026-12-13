@@ -1,5 +1,6 @@
 import { formatBrewTimeInput, parseBrewTimeInput } from '../../core/format.js';
 import { recipeTargetFromCopy, stepLabel } from '../../core/recipe-model.js';
+import { createBrewCoach } from './brew-coach.js';
 
 // Colours of recipe step bands on the brew graph, per step type.
 const RECIPE_STEP_COLORS = {
@@ -42,12 +43,35 @@ export function initCoffeeScale({ openScaleModal, onTimerStateChange, onCaptureR
   let graphUnswirlToggle = document.getElementById("graphUnswirlToggle");
   let graphEventLogEl = document.getElementById("graphEventLog");
   let graphCountPoursToggle = document.getElementById("graphCountPoursToggle");
+  let graphCoachToggle = document.getElementById("graphCoachToggle");
+  // The user's choice for the coach; the toggle itself is off and disabled while no recipe with steps is linked.
+  let coachWanted = false;
   const GRAPH_TOGGLE_NONE_KEY = "none";
   let graphTogglePrefs = {};
   let graphTogglePrefsSaver = null;
   let liveTimerInterval = null;
   let liveTimerStartAt = null;
   let liveTimerElapsedMs = 0;
+  const getLiveElapsedMs = () => liveTimerElapsedMs + (liveTimerStartAt ? (Date.now() - liveTimerStartAt) : 0);
+  const brewCoach = createBrewCoach({
+    getElapsedMs: getLiveElapsedMs,
+    isRunning: () => !!liveTimerStartAt,
+    getRecipe: () => targetRecipeCopy,
+  });
+  const coachRecipeReady = () => !!targetRecipeCopy?.steps?.length;
+
+  // The coach follows a recipe: without one the toggle is off and greyed out, but the choice is kept.
+  function syncCoachToggle() {
+    refreshGraphDomRefs();
+    const ready = coachRecipeReady();
+    if (graphCoachToggle) {
+      graphCoachToggle.disabled = !ready;
+      graphCoachToggle.checked = ready && coachWanted;
+      const row = graphCoachToggle.closest("label");
+      if (row) row.title = ready ? "Show what to do next while brewing" : "Link a recipe with steps to use the coach";
+    }
+    brewCoach.setEnabled(ready && coachWanted);
+  }
 
   // The graph and its fields live in the brew form, which may be mounted after initCoffeeScale runs.
   function refreshGraphDomRefs() {
@@ -60,6 +84,7 @@ export function initCoffeeScale({ openScaleModal, onTimerStateChange, onCaptureR
     graphUnswirlToggle = document.getElementById("graphUnswirlToggle");
     graphEventLogEl = document.getElementById("graphEventLog");
     graphCountPoursToggle = document.getElementById("graphCountPoursToggle");
+    graphCoachToggle = document.getElementById("graphCoachToggle");
   }
 
   // Scale modal elements may not be mounted (graph-only usage): do not early-return,
@@ -152,6 +177,7 @@ export function initCoffeeScale({ openScaleModal, onTimerStateChange, onCaptureR
       autoStart: !!graphAutoStartToggle?.checked,
       unswirl: !!graphUnswirlToggle?.checked,
       countPours: !!graphCountPoursToggle?.checked,
+      coach: coachWanted,
     };
     graphTogglePrefs = { ...prefs };
     if (typeof graphTogglePrefsSaver === "function") {
@@ -179,6 +205,10 @@ export function initCoffeeScale({ openScaleModal, onTimerStateChange, onCaptureR
       } else if (Number.isFinite(lastWeight) && lastWeight > UNSWIRL_THRESHOLD) {
         lastGoodWeight = lastWeight;
       }
+    }
+    if (typeof state.coach === "boolean") {
+      coachWanted = state.coach;
+      syncCoachToggle();
     }
     if (graphCountPoursToggle && typeof state.countPours === "boolean") {
       graphCountPoursToggle.checked = state.countPours;
@@ -1366,6 +1396,7 @@ export function initCoffeeScale({ openScaleModal, onTimerStateChange, onCaptureR
         timeField.dispatchEvent(new Event("input", { bubbles: true }));
       }
     }
+    brewCoach.update();
   }
 
   function startLiveTimer() {
@@ -1407,6 +1438,7 @@ export function initCoffeeScale({ openScaleModal, onTimerStateChange, onCaptureR
     }
     const outField = document.getElementById("inputYield");
     if (outField) outField.value = "";
+    brewCoach.update();
   }
 
   function resetGraphMetrics() {
@@ -1855,6 +1887,17 @@ export function initCoffeeScale({ openScaleModal, onTimerStateChange, onCaptureR
       });
     }
 
+    if (graphCoachToggle && graphCoachToggle.dataset.scaleBound !== "true") {
+      graphCoachToggle.dataset.scaleBound = "true";
+      graphCoachToggle.addEventListener("change", () => {
+        if (graphCoachToggle.disabled) return;
+        coachWanted = graphCoachToggle.checked;
+        syncCoachToggle();
+        saveGraphTogglePrefsForMethod();
+      });
+    }
+    syncCoachToggle();
+
     if (graphFirstDripEl && graphFirstDripEl.dataset.scaleBound !== "true") {
       graphFirstDripEl.dataset.scaleBound = "true";
       graphFirstDripEl.addEventListener("input", () => {
@@ -1936,6 +1979,7 @@ export function initCoffeeScale({ openScaleModal, onTimerStateChange, onCaptureR
     setTargetRecipe(copy) {
       targetRecipeCopy = copy && Array.isArray(copy.steps) && copy.steps.length ? copy : null;
       renderGraph();
+      syncCoachToggle();
     },
     getTargetRecipe: () => targetRecipeCopy
   };
