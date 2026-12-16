@@ -325,20 +325,10 @@ export const createRecipesFeature = ({
         body.innerHTML = viewHtml(recipe, mine);
     }
 
-    const viewHtml = (recipe, mine) => {
-        const stats = brewStatsFor(recipe.id);
-        const facts = [
-            ['Method', esc(recipe.method)],
-            ['Dose', recipe.dose !== null && recipe.dose !== undefined ? `${fmtNum(recipe.dose)} g` : ''],
-            ['Water', recipe.water !== null && recipe.water !== undefined ? `${fmtNum(recipe.water, 0)} g` : ''],
-            ['Ratio', recipeRatio(recipe) ? `1:${recipeRatio(recipe)}` : ''],
-            ['Grind', esc(recipe.grind)],
-            ['Temp', recipe.temp !== null && recipe.temp !== undefined ? `${fmtNum(recipe.temp)} °C` : '']
-        ].filter(([, value]) => value);
-        const gear = mine ? (recipe.gearIds || []).map(gearName).filter(Boolean) : [];
-        const steps = normalizeRecipeSteps(recipe.steps);
+    // The timed steps as a list, with the running water total after each pour.
+    const stepsListHtml = (steps) => {
         let running = 0;
-        const stepsHtml = steps
+        return steps
             .map((step) => {
                 const hasWater = stepTypeHasWater(step.type) && step.water;
                 if (hasWater) running += Number(step.water);
@@ -354,6 +344,21 @@ export const createRecipesFeature = ({
                 </li>`;
             })
             .join('');
+    };
+
+    const viewHtml = (recipe, mine) => {
+        const stats = brewStatsFor(recipe.id);
+        const facts = [
+            ['Method', esc(recipe.method)],
+            ['Dose', recipe.dose !== null && recipe.dose !== undefined ? `${fmtNum(recipe.dose)} g` : ''],
+            ['Water', recipe.water !== null && recipe.water !== undefined ? `${fmtNum(recipe.water, 0)} g` : ''],
+            ['Ratio', recipeRatio(recipe) ? `1:${recipeRatio(recipe)}` : ''],
+            ['Grind', esc(recipe.grind)],
+            ['Temp', recipe.temp !== null && recipe.temp !== undefined ? `${fmtNum(recipe.temp)} °C` : '']
+        ].filter(([, value]) => value);
+        const gear = mine ? (recipe.gearIds || []).map(gearName).filter(Boolean) : [];
+        const steps = normalizeRecipeSteps(recipe.steps);
+        const stepsHtml = stepsListHtml(steps);
         const actions = mine
             ? `${recipe.archived ? '' : `<button type="button" class="recipe-primary-btn" data-recipe-action="brew"><i class="fa-solid fa-mug-hot"></i> Brew this</button>`}
                <button type="button" class="recipe-secondary-btn" data-recipe-action="archive"><i class="fa-solid fa-box-archive"></i> ${recipe.archived ? 'Unarchive' : 'Archive'}</button>
@@ -639,6 +644,38 @@ export const createRecipesFeature = ({
         if (action === 'copy' && recipe) return copyRecipeToMine({ ownerUid: sheetState.ownerUid, recipeId: recipe.id, fallback: recipe });
     }
 
+    // ---- brew card: the recipe the brew followed ------------------------------------------------
+
+    // The brew card shows the copy the brew kept (what it aimed for), not the live recipe. The name
+    // opens the recipe sheet while the recipe still exists in the owner's library.
+    const brewCardRecipeHtml = (brew) => {
+        const copy = brew?.recipe;
+        if (!copy?.name) return '';
+        const ownerUid = copy.ownerUid || brew.uid || myUid();
+        const recipeId = brew.recipeId || copy.id || '';
+        if (ownerUid) ensureSubscribed(ownerUid);
+        const steps = normalizeRecipeSteps(copy.steps);
+        const summary = recipeSummaryLine(copy);
+        const name = recipeId
+            ? `<button type="button" class="brew-card-recipe-name" data-brew-card-recipe="${esc(recipeId)}" data-brew-card-recipe-owner="${esc(ownerUid)}">${esc(copy.name)} <i class="fa-solid fa-chevron-right"></i></button>`
+            : `<span class="brew-card-recipe-name">${esc(copy.name)}</span>`;
+        return `
+            <div class="flex justify-between items-center mb-2">
+                <span class="text-xs font-bold text-coffee-500 dark:text-[#78716c] uppercase"><i class="fa-solid fa-list-ol mr-1"></i> Recipe</span>
+            </div>
+            <div class="brew-card-recipe">
+                <div>${name}${summary ? `<p class="recipe-muted">${summary}</p>` : ''}${copy.grind ? `<p class="recipe-muted">Grind ${esc(copy.grind)}</p>` : ''}</div>
+                ${steps.length ? `<div>${timelineHtml(steps)}</div><ol class="recipe-steps-view">${stepsListHtml(steps)}</ol>` : ''}
+            </div>`;
+    };
+
+    const openRecipeFromBrewCard = (recipeId, ownerUid) => {
+        if (!recipeId) return;
+        const uid = ownerUid || myUid();
+        if (!findRecipe(uid, recipeId)) return void showToast?.('This recipe is no longer in the library. The brew keeps its own copy.');
+        openRecipeSheet(recipeId, uid);
+    };
+
     // ---- copying a friend's recipe ------------------------------------------------------------
 
     // A friend's copy reads the owner's current recipe; when that is gone it falls back to the
@@ -858,6 +895,8 @@ export const createRecipesFeature = ({
         renderRecipesPage: renderPage,
         createRecipeFromModal,
         openRecipeSheet,
+        brewCardRecipeHtml,
+        openRecipeFromBrewCard,
         copyRecipeToMine,
         applySeedRecipes,
         getMyRecipes,

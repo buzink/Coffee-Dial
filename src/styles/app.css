@@ -1282,6 +1282,17 @@
 .recipe-step-steep { background: rgb(161, 98, 7); }
 .recipe-step-custom { background: rgb(219, 39, 119); }
 
+/* The recipe sheet opens on top of the brew card (from the recipe name on the card). */
+#recipeSheetOverlay { z-index: 10002; }
+/* Brew card: the recipe the brew followed */
+.brew-card-recipe { display: flex; flex-direction: column; gap: 0.6rem; font-size: 0.875rem; color: #4a3b32; }
+.dark .brew-card-recipe { color: #e7e5e4; }
+.brew-card-recipe-name { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 700; color: #4a3b32; text-align: left; }
+.dark .brew-card-recipe-name { color: #fff; }
+button.brew-card-recipe-name { min-height: 2.75rem; }
+button.brew-card-recipe-name:hover { text-decoration: underline; }
+.brew-card-recipe-name i { font-size: 0.65rem; color: #a18e84; }
+
 /* Recipe sheet: view and edit */
 .recipe-sheet .app-sheet-panel { max-width: 40rem; }
 .recipe-sheet-body { display: flex; flex-direction: column; gap: 0.75rem; font-size: 0.875rem; color: #4a3b32; }

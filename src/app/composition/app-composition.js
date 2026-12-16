@@ -1565,7 +1565,11 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
                 appCommands?.dispatch?.(commandName, payload, { source: 'brews.card-ui' }),
             cancelBrewQuickEditMode: (...args) => cancelBrewQuickEditMode(...args),
             resetCardPhotoState: (...args) => resetCardPhotoState(...args),
-            openLightbox: (...args) => openLightbox?.(...args)
+            openLightbox: (...args) => openLightbox?.(...args),
+            getBrewCardRecipe: () => ({
+                html: (brew) => recipesFeature.brewCardRecipeHtml(brew),
+                open: (recipeId, ownerUid) => recipesFeature.openRecipeFromBrewCard(recipeId, ownerUid)
+            })
         });
 
         let brewsCardGraphModulePromise = null;

@@ -21,7 +21,8 @@ export const createBrewsCardUiModule = ({
     dispatchCommand,
     cancelBrewQuickEditMode,
     resetCardPhotoState,
-    openLightbox
+    openLightbox,
+    getBrewCardRecipe
 }) => {
     const brewsVm = createBrewsVmModule();
     let navigationOrderOverride = null;
@@ -130,6 +131,21 @@ export const createBrewsCardUiModule = ({
             placeholderEl.onclick = null;
             imageEl.classList.remove('cursor-pointer');
             placeholderEl.classList.remove('cursor-pointer');
+        }
+
+        // The recipe the brew followed (its own copy), with the timed steps.
+        const recipeSection = document.getElementById('cardRecipeSection');
+        if (recipeSection) {
+            const recipeCard = getBrewCardRecipe?.() || null;
+            const recipeHtml = recipeCard?.html?.(c) || '';
+            recipeSection.innerHTML = recipeHtml;
+            recipeSection.classList.toggle('hidden', !recipeHtml);
+            recipeSection.onclick = (event) => {
+                const nameEl = event.target.closest('[data-brew-card-recipe]');
+                if (!nameEl) return;
+                event.stopPropagation();
+                recipeCard?.open?.(nameEl.getAttribute('data-brew-card-recipe'), nameEl.getAttribute('data-brew-card-recipe-owner'));
+            };
         }
 
         const notesEl = document.getElementById('cardNotes');
