@@ -66,3 +66,6 @@ a PR: it flags a change that goes against a learning.
 - Gebruik alleen Tailwind-classes die al in de gebouwde stylesheet staan en herbouw die niet mee; nieuwe stijlen gaan in `src/styles/app.css`.
 - Bouw geen backwards compatibility, tenzij de gebruiker erom vraagt.
 - Is een wijziging in de preview niet zichtbaar, controleer dan eerst de service-worker-cache.
+- Bouw een nieuwe overlay op dezelfde `app-sheet-frame` als de brew-kaart (telefoon volledig scherm, desktop 90vh) en controleer op 390×844 en 1280×800.
+- Voeg coffees toe via het admin-script op het eigen account, niet via een Google-login in de browser. Laat bestaande entries ongemoeid tot de gebruiker zegt of ze worden aangevuld of overschreven.
+- De allowlist van de MCP-server is optioneel via `ALLOWED_EMAIL`: gezet, dan alleen dat adres (anderen krijgen 403); leeg, dan elk geverifieerd Google-account. Zet `MCP_ALLOWED_EMAIL_SECRET` vóór een push die `cloud/mcp-server` raakt.
