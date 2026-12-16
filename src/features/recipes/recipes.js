@@ -897,6 +897,8 @@ export const createRecipesFeature = ({
         openRecipeSheet,
         brewCardRecipeHtml,
         openRecipeFromBrewCard,
+        getOpenRecipeId: () => (sheetState.recipeId && sheetState.mode === 'view' ? sheetState.recipeId : null),
+        closeRecipeSheet: () => closeSheet(),
         copyRecipeToMine,
         applySeedRecipes,
         getMyRecipes,

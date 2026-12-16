@@ -29,9 +29,10 @@
     </div>
 </div>
 
-<div id="recipeSheetOverlay" class="app-sheet recipe-sheet hidden fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+<div id="recipeSheetOverlay" class="app-card app-sheet recipe-sheet hidden fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
     <div id="recipeSheetPanel" class="app-sheet-panel bg-white dark:bg-[#292524] w-full rounded-2xl shadow-2xl overflow-hidden border border-coffee-200 dark:border-[#44403c] flex flex-col max-h-[85vh]">
         <div class="app-sheet-head bg-coffee-100 dark:bg-[#1c1917] p-4 border-b border-coffee-200 dark:border-[#44403c] relative">
+            <button type="button" data-card-back class="app-sheet-back" title="Back" aria-label="Back"><i class="fa-solid fa-chevron-left"></i></button>
             <span class="app-sheet-type"><i class="fa-solid fa-list-ol"></i> Recipe</span>
             <div class="app-sheet-actions absolute top-3 right-3 flex items-center gap-1">
                 <button type="button" data-recipe-action="edit" id="recipeSheetEditBtn" class="w-11 h-11 flex items-center justify-center text-coffee-400 hover:text-coffee-800 dark:text-[#57534e] dark:hover:text-white transition-colors" title="Edit">

@@ -2666,6 +2666,14 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
                         close: () => actions.closeCoffeeTypeCard?.(null)
                     },
                     {
+                        type: 'recipe',
+                        overlayId: 'recipeSheetOverlay',
+                        pageKey: 'recipes',
+                        getId: () => recipesFeature.getOpenRecipeId(),
+                        open: (id) => recipesFeature.openRecipeFromBrewCard(id),
+                        close: () => recipesFeature.closeRecipeSheet()
+                    },
+                    {
                         type: 'gear',
                         overlayId: 'gasCardOverlay',
                         pageKey: 'gear',
