@@ -51,3 +51,33 @@ test('automatic removal returns a readable PNG and skips disabled requests', asy
     expect(result).toMatchObject({ skipped: true, calls: 1, name: 'bag.png', type: 'image/png', code: 'leonardo-key-required' });
     expect(result.size).toBeGreaterThan(0);
 });
+
+test('temporary results use a separate credential-free download and never retry generation', async ({ page }) => {
+    await page.goto('/index.html?e2eSeed=1');
+    const outcome = await page.evaluate(async () => {
+        const { createBgRemovalModule } = await import('/src/features/ai-import/bg-removal.js');
+        const png = document.createElement('canvas').toDataURL().split(',')[1];
+        const file = new File(['image'], 'bag.jpg');
+        const requests = [];
+        let generation = { results: [{ url: 'https://cdn.leonardo.ai/photo.png' }] };
+        const { removeCoffeeImageBackground: remove } = createBgRemovalModule({
+            getIntegrationPreferences: () => ({ removeBg: { apiKey: 'fixture-only', enabled: true } }),
+            fetchFn: async (url, options) => {
+                requests.push(options.method || 'GET');
+                if (options.method === 'POST') return Response.json({ generateSync: generation });
+                if (options.headers || options.credentials !== 'omit' || options.redirect !== 'error') throw new Error();
+                return new Response(Uint8Array.from(atob(png), c => c.charCodeAt(0)));
+            }
+        });
+        const output = await remove(file);
+        generation = { results: [{ dataB64: png, contentType: 'image/png; charset=binary' }] };
+        const inline = await remove(file);
+        generation = { results: [{ url: 'https://example.org/photo' }] };
+        const unsafe = await remove(file).catch(error => error.message);
+        generation = { results: [], blockedCount: 1 };
+        const blocked = await remove(file).catch(error => error.message);
+        return { requests, same: output.size === inline.size, unsafe, blocked };
+    });
+    expect(outcome).toEqual({ requests: ['POST', 'GET', 'POST', 'POST', 'POST'], same: true,
+        unsafe: 'Leonardo.Ai returned an unsupported image link.', blocked: 'Leonardo.Ai blocked the output.' });
+});

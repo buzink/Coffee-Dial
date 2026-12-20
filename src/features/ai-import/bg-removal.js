@@ -69,11 +69,44 @@ export const createBgRemovalModule = ({
         }
 
         const payload = await response.json().catch(() => null);
-        const result = payload?.generateSync?.results?.[0];
-        if (!result?.dataB64 || (result.contentType && result.contentType !== 'image/png')) {
-            throw new Error('Leonardo.Ai returned no PNG image.');
+        const generation = payload?.generateSync ?? payload?.data?.generateSync;
+        const result = generation?.results?.[0];
+        let bytes;
+        if (result?.dataB64) {
+            try {
+                const encoded = result.dataB64.replace(/^data:image\/png;base64,/i, '');
+                bytes = Uint8Array.from(atob(encoded), char => char.charCodeAt(0));
+            } catch {
+                throw new Error('Leonardo.Ai returned invalid image encoding.');
+            }
+        } else if (result?.url) {
+            // Retrieve the existing result without forwarding the key or repeating the paid POST.
+            const url = URL.parse(result.url);
+            if (!url || url.protocol !== 'https:' || url.username || url.password || url.port ||
+                !/\.(?:leonardo\.ai|amazonaws\.com)$/i.test(url.hostname)) {
+                throw new Error('Leonardo.Ai returned an unsupported image link.');
+            }
+            try {
+                const image = await fetchFn(url.href, {
+                    credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', cache: 'no-store'
+                });
+                if (!image.ok) throw new Error();
+                bytes = new Uint8Array(await image.arrayBuffer());
+            } catch {
+                throw new Error('Leonardo.Ai processed the photo but the download failed.');
+            }
+        } else if (generation?.blockedCount > 0) {
+            throw new Error('Leonardo.Ai blocked the output.');
+        } else if (payload?.errors?.length || payload?.error) {
+            throw new Error('Leonardo.Ai reported a processing error.');
+        } else {
+            const reason = !payload ? 'invalid JSON' : !generation ? 'missing generateSync'
+                : !result ? 'empty results' : 'missing image data and URL';
+            throw new Error(`Leonardo.Ai returned no image (${reason}).`);
         }
-        const bytes = Uint8Array.from(atob(result.dataB64), char => char.charCodeAt(0));
+        if (![137, 80, 78, 71, 13, 10, 26, 10].every((value, i) => bytes[i] === value)) {
+            throw new Error('Leonardo.Ai returned a non-PNG file.');
+        }
         const outputBlob = new Blob([bytes], { type: 'image/png' });
         // Only replace the previous photo if the result decodes successfully.
         const bitmap = await createImageBitmap(outputBlob);
