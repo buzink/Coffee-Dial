@@ -6,22 +6,20 @@ import { LimitError, ValidationError } from './errors.js';
 
 const HOUR_MS = 60 * 60 * 1000;
 
-export async function consumeWriteQuota(store, limitPerHour, now = Date.now()) {
+export async function consumeWriteQuota(store, tx, limitPerHour, now = Date.now()) {
   const ref = store.collection('mcpLimits').doc('writes');
-  await store.db.runTransaction(async (tx) => {
-    const snap = await tx.get(ref);
-    const data = snap.exists ? snap.data() : {};
-    let windowStart = Number(data.windowStart) || now;
-    let count = Number(data.count) || 0;
-    if (now - windowStart >= HOUR_MS) {
-      windowStart = now;
-      count = 0;
-    }
-    if (count >= limitPerHour) {
-      throw new LimitError(`Write limit reached: ${limitPerHour} applied changes per hour. Try again later (MCP_WRITE_LIMIT_PER_HOUR sets the limit).`);
-    }
-    tx.set(ref, { windowStart, count: count + 1 });
-  });
+  const snap = await tx.get(ref);
+  const data = snap.exists ? snap.data() : {};
+  let windowStart = Number(data.windowStart) || now;
+  let count = Number(data.count) || 0;
+  if (now - windowStart >= HOUR_MS) {
+    windowStart = now;
+    count = 0;
+  }
+  if (count >= limitPerHour) {
+    throw new LimitError(`Write limit reached: ${limitPerHour} applied changes per hour. Try again later (MCP_WRITE_LIMIT_PER_HOUR sets the limit).`);
+  }
+  tx.set(ref, { windowStart, count: count + 1 });
 }
 
 export function assertDocSize(data, maxBytes) {

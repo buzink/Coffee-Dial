@@ -253,54 +253,43 @@ export async function getBrewGraph(store, { brewId }, cfg) {
 
 // ---- writes --------------------------------------------------------------------------------
 
-async function brewWeightFor(store, beanId) {
-  const snap = await store.collection('coffees').where('beanId', '==', beanId).get();
-  return snap.docs.reduce((sum, d) => sum + (Number(d.data().weight) || 0), 0);
+async function brewWeightFor(store, read, beanId, omitId) {
+  const snap = await read(store.collection('coffees').where('beanId', '==', beanId));
+  return snap.docs.reduce((sum, d) => d.id === omitId ? sum : sum + (parseFloat(d.data().weight) || 0), 0);
 }
 
-// beansLeft is derived: stock minus the weight of every brew on the bag.
-async function recalcBeansLeft(store, beanId) {
-  const ref = store.doc('beans', beanId);
-  const snap = await ref.get();
-  if (!snap.exists) return;
-  const bag = snap.data();
-  if (bag.stock === null || bag.stock === undefined) return;
-  const beansLeft = Number(bag.stock) - (await brewWeightFor(store, beanId));
-  if (bag.beansLeft !== beansLeft) await ref.update({ beansLeft, updatedAt: new Date().toISOString() });
-}
-
-// Shared write path: merge, validate, dry-run or apply. `prepare` adds defaults and checks that
-// only this entity can run; it may return { sideEffects, afterWrite } and sets fields on `data`.
+// A retry always merges against the current document. Prepare all related changes
+// before touching the quota so that every transaction read precedes every write.
 async function upsert(store, cfg, { collection, id, fields, apply, prepare, render }) {
   const ref = id ? store.doc(collection, id) : store.collection(collection).doc();
-  let before = null;
-  if (id) {
-    const snap = await ref.get();
-    if (!snap.exists) throw new NotFoundError(`No ${collection} document with id ${id}`);
-    before = snap.data();
-  }
   const now = new Date().toISOString();
-  const data = { ...(before || {}), ...fields, uid: store.uid, createdAt: before?.createdAt ?? fields.createdAt ?? now, updatedAt: now };
-  delete data.id;
-  delete data.apply;
-
-  const extra = (await prepare(data, { before, ref, store, now })) || {};
-  assertDocSize(data, cfg.maxDocBytes);
-
+  const plan = async (tx) => {
+    const read = (target) => tx ? tx.get(target) : target.get();
+    let before = null;
+    if (id) {
+      const snap = await read(ref);
+      if (!snap.exists) throw new NotFoundError(`No ${collection} document with id ${id}`);
+      before = snap.data();
+    }
+    const data = { ...(before || {}), ...fields, uid: store.uid, createdAt: before?.createdAt ?? fields.createdAt ?? now, updatedAt: now };
+    delete data.id;
+    delete data.apply;
+    const extra = (await prepare(data, { before, ref, store, now, read, tx })) || {};
+    assertDocSize(data, cfg.maxDocBytes);
+    if (tx) {
+      await consumeWriteQuota(store, tx, cfg.writeLimitPerHour);
+      tx.set(ref, data);
+      for (const { bagRef, patch } of extra.stockUpdates || []) tx.update(bagRef, patch);
+    }
+    return { before, data, sideEffects: extra.sideEffects || [] };
+  };
+  const { before, data, sideEffects } = apply ? await store.db.runTransaction(plan) : await plan(null);
   const changes = Object.keys(fields)
     .filter((key) => key !== 'id' && key !== 'apply')
     .map((key) => ({ field: key, from: nn(before?.[key]), to: nn(data[key]) }))
     .filter((change) => JSON.stringify(change.from) !== JSON.stringify(change.to));
   const action = before ? 'update' : 'create';
-  const sideEffects = extra.sideEffects || [];
-
-  if (!apply) {
-    return { applied: false, action, id: ref.id, changes, sideEffects, document: await render(data, ref.id) };
-  }
-  await consumeWriteQuota(store, cfg.writeLimitPerHour);
-  await ref.set(data);
-  if (extra.afterWrite) await extra.afterWrite();
-  return { applied: true, action, id: ref.id, changes, sideEffects, document: await render(data, ref.id) };
+  return { applied: Boolean(apply), action, id: ref.id, changes, sideEffects, document: await render(data, ref.id) };
 }
 
 // Defaults only fill keys that are still undefined, so a value the caller sent (even null) wins.
@@ -342,16 +331,16 @@ export async function upsertBag(store, cfg, args) {
     id: input.id,
     fields: input,
     apply: input.apply,
-    prepare: async (data, { before, ref, store: s, now }) => {
+    prepare: async (data, { before, ref, store: s, now, read }) => {
       if (!filled(data.coffeeTypeId)) throw new ValidationError('A bag needs a coffeeTypeId: create the coffee with upsert_coffee first');
-      const coffee = await s.doc('coffeeTypes', data.coffeeTypeId).get();
+      const coffee = await read(s.doc('coffeeTypes', data.coffeeTypeId));
       if (!coffee.exists) throw new ValidationError(`coffeeTypeId ${data.coffeeTypeId} does not exist`);
       if (!before) withDefaults(data, { archived: false, frozen: false, stock: null, price: null, shopUrl: '' });
       data.shopUrl = data.shopUrl ?? '';
       if (data.archived && !data.archivedDate) data.archivedDate = now;
       data.beansLeft = data.stock === null || data.stock === undefined
         ? null
-        : Number(data.stock) - (await brewWeightFor(s, ref.id));
+        : Number(data.stock) - (await brewWeightFor(s, read, ref.id));
       return {};
     },
     render: async (data, id) => {
@@ -368,26 +357,32 @@ export async function upsertBrew(store, cfg, args) {
     id: input.id,
     fields: input,
     apply: input.apply,
-    prepare: async (data, { before, store: s }) => {
+    prepare: async (data, { before, store: s, tx, read, ref, now }) => {
       normalizeText(data, ['method', 'drink', 'notes', 'improve']);
       if (!before) withDefaults(data, { method: '', drink: '', notes: '', improve: '', rating: 0, gearIds: [], beanId: null });
-      if (data.beanId) {
-        const bag = await s.doc('beans', data.beanId).get();
-        if (!bag.exists) throw new ValidationError(`beanId ${data.beanId} does not exist`);
-      }
       const gearIds = Array.isArray(data.gearIds) ? [...new Set(data.gearIds)] : [];
       if (gearIds.length) {
-        const snaps = await s.db.getAll(...gearIds.map((gid) => s.doc('gear', gid)));
+        const snaps = await (tx || s.db).getAll(...gearIds.map((gid) => s.doc('gear', gid)));
         const missing = gearIds.filter((gid, i) => !snaps[i].exists);
         if (missing.length) throw new ValidationError(`gearIds not found in gear: ${missing.join(', ')}`);
       }
       data.gearIds = gearIds;
       const affected = [...new Set([before?.beanId, data.beanId].filter(Boolean))];
+      const stockUpdates = [];
+      for (const bagId of affected.sort()) {
+        const bagRef = s.doc('beans', bagId);
+        const bag = await read(bagRef);
+        if (!bag.exists && bagId === data.beanId) throw new ValidationError(`beanId ${bagId} does not exist`);
+        if (!tx || !bag.exists) continue;
+        const stock = bag.data().stock;
+        const consumed = stock == null ? 0 : await brewWeightFor(s, read, bagId, ref.id);
+        const weight = bagId === data.beanId ? Number(data.weight) || 0 : 0;
+        const beansLeft = stock == null ? null : Number(stock) - consumed - weight;
+        stockUpdates.push({ bagRef, patch: { beansLeft, updatedAt: now } });
+      }
       return {
         sideEffects: affected.map((bagId) => `beansLeft of bag ${bagId} is recalculated from its brews`),
-        afterWrite: async () => {
-          for (const bagId of affected) await recalcBeansLeft(s, bagId);
-        },
+        stockUpdates,
       };
     },
     render: async (data, id) => {
@@ -420,7 +415,7 @@ export async function upsertRecipe(store, cfg, args) {
     id: input.id,
     fields: input,
     apply: input.apply,
-    prepare: async (data, { before, store: s }) => {
+    prepare: async (data, { before, store: s, tx }) => {
       if (!before) {
         withDefaults(data, {
           description: '', link: '', method: '', dose: null, water: null, grind: '', temp: null,
@@ -431,7 +426,7 @@ export async function upsertRecipe(store, cfg, args) {
       if (!filled(data.name)) throw new ValidationError('A recipe needs a name');
       const gearIds = Array.isArray(data.gearIds) ? [...new Set(data.gearIds)] : [];
       if (gearIds.length) {
-        const snaps = await s.db.getAll(...gearIds.map((gid) => s.doc('gear', gid)));
+        const snaps = await (tx || s.db).getAll(...gearIds.map((gid) => s.doc('gear', gid)));
         const missing = gearIds.filter((gid, i) => !snaps[i].exists);
         if (missing.length) throw new ValidationError(`gearIds not found in gear: ${missing.join(', ')}`);
       }

@@ -21,12 +21,11 @@ export const createBrewsCardActionsModule = ({
     dispatchCommand,
     closeCoffeeCard,
     getBeanCoffeeTypeDisplay,
-    getFirstBrewDateForBean,
     showToast
 }) => {
     const brewsVm = createBrewsVmModule();
-    const { addGear, updateBean, updateCoffee } = brewsRepo || {};
-    if (!updateBean || !updateCoffee) {
+    const { addGear, updateCoffee } = brewsRepo || {};
+    if (!updateCoffee) {
         throw new Error('createBrewsCardActionsModule requires brewsRepo');
     }
     const grinderGearSync = createBrewGrinderGearSyncModule({
@@ -369,27 +368,7 @@ export const createBrewsCardActionsModule = ({
             await updateCoffee(cardId, updates);
 
             if (selectedBeanId) {
-                const selectedBean = getBeans().find((b) => b.id === selectedBeanId);
-                if (selectedBean && !selectedBean.openedDate) {
-                    const firstBrewDate = getFirstBrewDateForBean(
-                        selectedBeanId,
-                        { ...brew, ...updates, id: cardId, beanId: selectedBeanId },
-                        cardId
-                    );
-                    if (firstBrewDate) {
-                        await updateBean(selectedBeanId, { openedDate: firstBrewDate, updatedAt: nowIso });
-                        const beanIdx = getBeans().findIndex((b) => b.id === selectedBeanId);
-                        if (beanIdx !== -1) getBeans()[beanIdx] = { ...getBeans()[beanIdx], openedDate: firstBrewDate, updatedAt: nowIso };
-                    }
-                }
-
-                await dispatchCommand?.('beans.archiveIfStockDepleted', { beanId: selectedBeanId, brew: updates, existingBrewId: cardId });
-                await dispatchCommand?.('beans.updateStockForBean', { beanId: selectedBeanId, extraBrews: [{ ...brew, ...updates, id: cardId, beanId: selectedBeanId }] });
                 await dispatchCommand?.('pin.autoPinOpenBagsIfEnabled', { beanId: selectedBeanId, brewId: cardId, brewData: { ...brew, ...updates, id: cardId, beanId: selectedBeanId } });
-            }
-
-            if (brew.beanId && brew.beanId !== selectedBeanId) {
-                await dispatchCommand?.('beans.updateStockForBean', { beanId: brew.beanId });
             }
 
             const idx = getCoffees().findIndex((c) => c.id === cardId);

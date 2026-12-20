@@ -1,3 +1,4 @@
+import { createBeansStockRepoModule } from './beans-stock.repo.js';
 import { createDraftId, withoutDrafts } from '../../core/draft-items.js';
 import { createBeansRepoModule } from './beans.repo.js';
 
@@ -7,7 +8,6 @@ export const createBeansActionsModule = ({
     getBeans,
     setBeansState,
     renderBeansTable,
-    computeBeansLeft,
     dataService,
     dispatchCommand,
     openAppConfirm
@@ -18,13 +18,10 @@ export const createBeansActionsModule = ({
         if (!user) return;
         try {
             const stockVal = amount === '' ? null : parseFloat(amount);
-            const bean = getBeans().find((b) => b.id === beanId);
-            const beansLeft = stockVal === null ? null : computeBeansLeft({ ...bean, stock: stockVal });
-            await repo.updateBean({ uid: user.uid, beanId, patch: {
+            await createBeansStockRepoModule({ dataService }).updateBag(user.uid, beanId, {
                 stock: stockVal,
-                beansLeft,
                 updatedAt: new Date().toISOString()
-            } });
+            });
             if (stockVal !== null && stockVal <= 0) {
                 await dispatchCommand?.('pin.autoUnpinClosedBagsIfEnabled', { beanIds: [beanId] });
             }

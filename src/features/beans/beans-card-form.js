@@ -1,3 +1,4 @@
+import { createBeansStockRepoModule } from './beans-stock.repo.js';
 import { withDetectedDecaf } from '../../core/coffee-decaf.js';
 import { isDraftItem, setCardAddingMode, toSavedFields, withoutDrafts } from '../../core/draft-items.js';
 
@@ -8,7 +9,6 @@ export const createBeansCardFormModule = ({
     getBeans,
     getCoffeeTypes,
     setBeansState,
-    computeBeansLeft,
     updateCoffeeTypeSelectors,
     dataService,
     dispatchCommand,
@@ -204,23 +204,17 @@ export const createBeansCardFormModule = ({
             updatedAt: nowIso
         };
 
-        if (stockVal !== null) {
-            updates.beansLeft = computeBeansLeft({ ...baseBean, stock: stockVal });
-        } else {
-            updates.beansLeft = null;
-        }
-
         try {
             const isNew = isDraftItem(baseBean);
             if (isNew) {
-                const fields = { ...toSavedFields(baseBean), ...updates };
+                const fields = { ...toSavedFields(baseBean), ...updates, beansLeft: stockVal };
                 await setDoc(doc(db, 'users', user.uid, 'beans', beanCardId), fields);
                 setBeansState(getBeans().map((b) => (b.id === beanCardId ? { id: beanCardId, ...fields } : b)));
                 renderBeansTable();
                 await dispatchCommand?.('pin.autoPinOpenBagsIfEnabled', {});
             } else {
-                await updateDoc(doc(db, 'users', user.uid, 'beans', beanCardId), updates);
-                setBeansState(getBeans().map((b) => (b.id === beanCardId ? { ...b, ...updates } : b)));
+                const saved = await createBeansStockRepoModule({ dataService }).updateBag(user.uid, beanCardId, updates);
+                setBeansState(getBeans().map((b) => (b.id === beanCardId ? { ...b, ...saved } : b)));
             }
             resetBeanEditMode();
             dispatchCommand?.('beans.openCard', { beanId: beanCardId, event: null, keepNavigationOrder: false });

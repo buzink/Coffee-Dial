@@ -35,7 +35,6 @@ export const createBrewsActionsModule = ({
     closeCoffeeCardMenu,
     handleQuickEditRecipeInput,
     dispatchCommand,
-    getFirstBrewDateForBean,
     uploadPendingCoffeeTypeImage,
     takePendingAIBagPrice = async () => null,
     clearPendingAIBeanImageFile,
@@ -218,7 +217,7 @@ export const createBrewsActionsModule = ({
         return d;
     };
 
-    const createNewBagForArchivedBrew = async (brew) => {
+    const createNewBagForArchivedBrew = async (brew, options = null) => {
         if (!brew?.beanId) return null;
         const sourceBean = getBeans().find((b) => b.id === brew.beanId);
         if (!sourceBean?.archived) return null;
@@ -245,6 +244,10 @@ export const createBrewsActionsModule = ({
         newBeanData.createdAt = nowIso;
         newBeanData.updatedAt = nowIso;
 
+        if (options) {
+            options.newBag = newBeanData;
+            return brewsRepo.reserveId('beans');
+        }
         const newBeanId = await addBean(newBeanData);
         if (!getBeans().some((b) => b.id === newBeanId)) {
             addBeanToLocalState?.({ id: newBeanId, ...newBeanData });
@@ -258,39 +261,32 @@ export const createBrewsActionsModule = ({
         return newBeanId;
     };
 
+    let repeating = false;
     const saveRepeatedBrew = async ({ sourceBrew, successMessage, errorMessage, closeCardAfter = false }) => {
-        const user = getCurrentUser();
-        if (!user || !sourceBrew) return;
-
-        const d = buildDuplicateBrewData(sourceBrew);
-
-        const newBagBeanId = await createNewBagForArchivedBrew(sourceBrew);
-        if (newBagBeanId) d.beanId = newBagBeanId;
-        // A typed grinder becomes (or finds) a grinder in gear and is linked by gearIds only.
-        if (!resolveGrinderNameFromGearIds(d.gearIds)) {
-            const syncResult = await grinderGearSync.ensureGrinderGearAssociation(d);
-            if (syncResult?.createdGearName) showToast?.(`Added grinder to gear: ${syncResult.createdGearName}.`);
-        }
-        delete d.grinder;
+        if (repeating || !getCurrentUser() || !sourceBrew) return;
+        repeating = true;
+        let saved = false;
         try {
-            const newId = await addCoffee(d);
-            if (d.beanId) {
-                await dispatchCommand?.('beans.archiveIfStockDepleted', {
-                    beanId: d.beanId,
-                    brew: d
-                });
-                await dispatchCommand?.('beans.updateStockForBean', {
-                    beanId: d.beanId,
-                    extraBrews: [{ ...d, id: newId, beanId: d.beanId }]
-                });
+            const d = buildDuplicateBrewData(sourceBrew);
+            const options = { id: brewsRepo.reserveId('coffees') };
+            const newBagBeanId = await createNewBagForArchivedBrew(sourceBrew, options);
+            if (newBagBeanId) d.beanId = newBagBeanId;
+            if (!resolveGrinderNameFromGearIds(d.gearIds)) {
+                const syncResult = await grinderGearSync.ensureGrinderGearAssociation(d);
+                if (syncResult?.createdGearName) showToast?.(`Added grinder to gear: ${syncResult.createdGearName}.`);
             }
+            delete d.grinder;
+            const newId = await addCoffee(d, options);
+            saved = true;
             const brewForPin = { ...d, id: newId };
             await dispatchCommand?.('pin.autoPinOpenBagsIfEnabled', { beanId: d.beanId, brewId: newId, brewData: brewForPin });
             if (closeCardAfter) closeCoffeeCard(null);
             alert(successMessage);
         } catch (err) {
             console.error(err);
-            alert(`${errorMessage}: ${err.message}`);
+            alert(saved ? 'Brew saved. Check your pins.' : `${errorMessage}: ${err.message}`);
+        } finally {
+            repeating = false;
         }
     };
 
@@ -415,7 +411,14 @@ export const createBrewsActionsModule = ({
         await jumpToGraphAfterRepeat(title);
     };
 
+    let draftBrewId = null;
+    let draftBagId = null;
+    let draftTypeId = null;
+    let saving = false;
     const resetFormState = (e) => {
+        draftBrewId = null;
+        draftBagId = null;
+        draftTypeId = null;
         if (e) e.stopPropagation();
         document.getElementById('coffeeForm').reset();
         document.getElementById('editId').value = '';
@@ -448,6 +451,21 @@ export const createBrewsActionsModule = ({
 
     const handleFormSubmit = async (e) => {
         e.preventDefault();
+        if (saving) return;
+        saving = true;
+        const button = document.getElementById('submitBtn');
+        if (button) button.disabled = true;
+        try {
+            await submitBrew(e);
+        } catch (error) {
+            alert(`Could not confirm the save. Check your connection and retry this form. ${error.message}`);
+        } finally {
+            saving = false;
+            if (button) button.disabled = false;
+        }
+    };
+
+    const submitBrew = async (e) => {
         if (getCurrentView() !== 'mine') return;
 
         const user = getCurrentUser();
@@ -564,7 +582,25 @@ export const createBrewsActionsModule = ({
         const beanData = { ...coffeeFields, updatedAt: new Date().toISOString() };
 
         try {
-            const existingBrewForUpdate = eid ? coffees.find((c) => c.id === eid) : null;
+            const hasBrewData =
+                d.method ||
+                d.grind ||
+                d.weight ||
+                d.ratio ||
+                d.time ||
+                (d.temp && d.temp !== 'M') ||
+                d.notes ||
+                d.improve ||
+                d.rating > 0 ||
+                (Array.isArray(d.gearIds) && d.gearIds.length > 0);
+
+            const savingBrew = Boolean(eid || hasBrewData);
+            const options = {};
+            let imageTypeId = null;
+            if (savingBrew && !eid) {
+                draftBrewId ||= brewsRepo.reserveId('coffees');
+                options.id = draftBrewId;
+            }
 
             const makeCoffeeTypeKey = (obj) =>
                 [
@@ -597,6 +633,12 @@ export const createBrewsActionsModule = ({
                     createdAt: nowIso,
                     updatedAt: nowIso
                 });
+                if (savingBrew) {
+                    draftTypeId ||= brewsRepo.reserveId('coffeeTypes');
+                    const id = draftTypeId;
+                    options.newType = { id, data: typeData };
+                    return { id, created: true };
+                }
                 const typeId = await addCoffeeType(typeData);
                 if (!coffeeTypes.find((ct) => ct.id === typeId)) {
                     coffeeTypes.push({ id: typeId, ...typeData });
@@ -607,15 +649,15 @@ export const createBrewsActionsModule = ({
             if (!selectedBeanId) {
                 const coffeeTypeInfo = await ensureCoffeeTypeId();
                 const coffeeTypeId = coffeeTypeInfo?.id || null;
-                if (coffeeTypeInfo?.created) dispatchCommand?.('beans.showCoffeeTypeCreatedToast', { coffeeTypeId });
+                if (coffeeTypeInfo?.created && !savingBrew) dispatchCommand?.('beans.showCoffeeTypeCreatedToast', { coffeeTypeId });
                 // An existing coffee reuses its open bag; otherwise the brew gets a new bag.
                 const openBag = coffeeTypeId && !coffeeTypeInfo?.created
                     ? beans.find((b) => b.coffeeTypeId === coffeeTypeId && !b.archived && !b.frozen)
                     : null;
                 if (openBag) {
                     selectedBeanId = openBag.id;
-                    await updateBean(selectedBeanId, { updatedAt: beanData.updatedAt });
-                    await uploadPendingCoffeeTypeImage(coffeeTypeId);
+                    if (!savingBrew) await updateBean(selectedBeanId, { updatedAt: beanData.updatedAt });
+                    imageTypeId = coffeeTypeId;
                 } else if (coffeeTypeId) {
                     const nowIso = new Date().toISOString();
                     const newBag = {
@@ -630,14 +672,18 @@ export const createBrewsActionsModule = ({
                         openedDate: nowIso,
                         archivedDate: null
                     };
-                    selectedBeanId = await addBean(newBag);
-                    dispatchCommand?.('beans.showBeanCreatedToast', {
+                    if (savingBrew) {
+                        draftBagId ||= brewsRepo.reserveId('beans');
+                        options.newBag = newBag;
+                    }
+                    selectedBeanId = savingBrew ? draftBagId : await addBean(newBag);
+                    if (!savingBrew) dispatchCommand?.('beans.showBeanCreatedToast', {
                         beanId: selectedBeanId,
                         roaster: beanData.roaster,
                         name: getCoffeeTypes?.()?.find((t) => t.id === coffeeTypeId)?.name || '',
                         farmer: beanData.farmer
                     });
-                    await uploadPendingCoffeeTypeImage(coffeeTypeId);
+                    imageTypeId = coffeeTypeId;
                 }
             } else {
                 const selectedBean = beans.find((b) => b.id === selectedBeanId);
@@ -645,78 +691,47 @@ export const createBrewsActionsModule = ({
                 if (!coffeeTypeId) {
                     const coffeeTypeInfo = await ensureCoffeeTypeId();
                     coffeeTypeId = coffeeTypeInfo?.id || null;
-                    if (coffeeTypeInfo?.created) dispatchCommand?.('beans.showCoffeeTypeCreatedToast', { coffeeTypeId });
+                    if (coffeeTypeInfo?.created && !savingBrew) dispatchCommand?.('beans.showCoffeeTypeCreatedToast', { coffeeTypeId });
                 }
                 const updates = { updatedAt: beanData.updatedAt };
                 if (!selectedBean?.coffeeTypeId && coffeeTypeId) updates.coffeeTypeId = coffeeTypeId;
-                await updateBean(selectedBeanId, updates);
-                await uploadPendingCoffeeTypeImage(coffeeTypeId);
+                if (!savingBrew) await updateBean(selectedBeanId, updates);
+                else if (updates.coffeeTypeId) options.bagPatch = updates;
+                imageTypeId = coffeeTypeId;
             }
 
             if (selectedBeanId) d.beanId = selectedBeanId;
 
-            const hasBrewData =
-                d.method ||
-                d.grind ||
-                d.weight ||
-                d.ratio ||
-                d.time ||
-                (d.temp && d.temp !== 'M') ||
-                d.notes ||
-                d.improve ||
-                d.rating > 0 ||
-                (Array.isArray(d.gearIds) && d.gearIds.length > 0);
-
             let didSaveBrew = false;
             let savedBrewId = null;
             if (eid) {
-                await updateCoffee(eid, d);
+                await updateCoffee(eid, d, options);
                 didSaveBrew = true;
                 savedBrewId = eid;
             } else if (hasBrewData) {
                 d.customOrder = newOrder;
                 d.createdAt = new Date().toISOString();
-                savedBrewId = await addCoffee(d);
+                savedBrewId = await addCoffee(d, options);
                 didSaveBrew = true;
             }
 
-            if (didSaveBrew && selectedBeanId) {
-                const selectedBean = beans.find((b) => b.id === selectedBeanId);
-                if (selectedBean && !selectedBean.openedDate) {
-                    const firstBrewDate = getFirstBrewDateForBean(
-                        selectedBeanId,
-                        { ...d, id: savedBrewId, beanId: selectedBeanId },
-                        savedBrewId
-                    );
-                    if (firstBrewDate) {
-                        const nowIso = new Date().toISOString();
-                        await updateBean(selectedBeanId, {
-                            openedDate: firstBrewDate,
-                            updatedAt: nowIso
-                        });
-                        const beanIdx = beans.findIndex((b) => b.id === selectedBeanId);
-                        if (beanIdx !== -1) {
-                            beans[beanIdx] = { ...beans[beanIdx], openedDate: firstBrewDate, updatedAt: nowIso };
-                        }
-                    }
-                }
-
-                await dispatchCommand?.('beans.archiveIfStockDepleted', {
+            try {
+                if (options.newType) dispatchCommand?.('beans.showCoffeeTypeCreatedToast', { coffeeTypeId: options.newType.id });
+                if (options.newBag) dispatchCommand?.('beans.showBeanCreatedToast', {
                     beanId: selectedBeanId,
-                    brew: d,
-                    existingBrewId: savedBrewId
+                    roaster: beanData.roaster,
+                    name: getCoffeeTypes?.()?.find((t) => t.id === imageTypeId)?.name || '',
+                    farmer: beanData.farmer
                 });
-                await dispatchCommand?.('beans.updateStockForBean', {
-                    beanId: selectedBeanId,
-                    extraBrews: [{ ...d, id: savedBrewId, beanId: selectedBeanId }]
-                });
-                const previousBeanId = existingBrewForUpdate?.beanId;
-                if (previousBeanId && previousBeanId !== selectedBeanId) {
-                    await dispatchCommand?.('beans.updateStockForBean', { beanId: previousBeanId });
+                if (imageTypeId) await uploadPendingCoffeeTypeImage(imageTypeId);
+                if (didSaveBrew && selectedBeanId) {
+                    const existingBrew = coffees.find((c) => c.id === savedBrewId);
+                    const brewForPin = { ...existingBrew, ...d, id: savedBrewId, beanId: selectedBeanId };
+                    await dispatchCommand?.('pin.autoPinOpenBagsIfEnabled', { beanId: selectedBeanId, brewId: savedBrewId, brewData: brewForPin });
                 }
-                const existingBrew = savedBrewId ? coffees.find((c) => c.id === savedBrewId) : null;
-                const brewForPin = { ...existingBrew, ...d, id: savedBrewId, beanId: selectedBeanId };
-                await dispatchCommand?.('pin.autoPinOpenBagsIfEnabled', { beanId: selectedBeanId, brewId: savedBrewId, brewData: brewForPin });
+            } catch (error) {
+                console.error('Post-save action failed', error);
+                alert('Saved. Check the coffee photo and pins before continuing.');
             }
 
             resetFormState();
@@ -727,7 +742,7 @@ export const createBrewsActionsModule = ({
                 })
             );
         } catch (err) {
-            alert(err.message);
+            alert(`Could not confirm the save. Check your connection and retry this form. ${err.message}`);
         }
     };
 
@@ -840,42 +855,11 @@ export const createBrewsActionsModule = ({
             await updateCoffee(currentCardId, updates);
 
             if (selectedBeanId) {
-                const selectedBean = beans.find((b) => b.id === selectedBeanId);
-                if (selectedBean && !selectedBean.openedDate) {
-                    const firstBrewDate = getFirstBrewDateForBean(
-                        selectedBeanId,
-                        { ...brew, ...updates, id: currentCardId, beanId: selectedBeanId },
-                        currentCardId
-                    );
-                    if (firstBrewDate) {
-                        await updateBean(selectedBeanId, {
-                            openedDate: firstBrewDate,
-                            updatedAt: nowIso
-                        });
-                        const beanIdx = beans.findIndex((b) => b.id === selectedBeanId);
-                        if (beanIdx !== -1) {
-                            beans[beanIdx] = { ...beans[beanIdx], openedDate: firstBrewDate, updatedAt: nowIso };
-                        }
-                    }
-                }
-                await dispatchCommand?.('beans.archiveIfStockDepleted', {
-                    beanId: selectedBeanId,
-                    brew: updates,
-                    existingBrewId: currentCardId
-                });
-                await dispatchCommand?.('beans.updateStockForBean', {
-                    beanId: selectedBeanId,
-                    extraBrews: [{ ...brew, ...updates, id: currentCardId, beanId: selectedBeanId }]
-                });
                 await dispatchCommand?.('pin.autoPinOpenBagsIfEnabled', {
                     beanId: selectedBeanId,
                     brewId: currentCardId,
                     brewData: { ...brew, ...updates, id: currentCardId, beanId: selectedBeanId }
                 });
-            }
-
-            if (brew.beanId && brew.beanId !== selectedBeanId) {
-                await dispatchCommand?.('beans.updateStockForBean', { beanId: brew.beanId });
             }
 
             const idx = coffees.findIndex((c) => c.id === currentCardId);
@@ -1045,7 +1029,6 @@ export const createBrewsActionsModule = ({
             if (idx !== -1) coffees.splice(idx, 1);
 
             if (beanId) {
-                await dispatchCommand?.('beans.updateStockForBean', { beanId });
                 await dispatchCommand?.('pin.autoPinOpenBagsIfEnabled', { beanId });
             }
 
