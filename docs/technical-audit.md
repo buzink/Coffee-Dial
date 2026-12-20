@@ -756,16 +756,35 @@ Een eerste betaalde bèta lijkt me haalbaar zonder de hele applicatie te herbouw
 
 ## Mijn persoonlijke top 10
 
-### Handoff · 20 December 2026, 09:55 CET
+### Handoff · 20 December 2026, 11:32 CET
 
 **Production is still running the existing app.** The only deployment during the code audit restricted reads of the root Firestore user document to its owner. No frontend, function, MCP service, subscription gate, index or data migration was released. No production brew was created. No push or merge occurred.
 
 **Resume in the existing worktree** at `/Users/buzink/DEV/Coffee-Dial/.worktrees/audit-night` on `codex/audit-night`. Run `git status -sb` and `git log --oneline 728c8ee..HEAD` there. The primary checkout has a pre-existing move of PROJECT_SPEC.md and an untracked copy of this audit. Preserve both. Compare the copies before integrating the tracked audit so that the untracked file does not obstruct a merge. The original source links refer to the primary checkout. Use relative paths inside the worktree to inspect changes.
 
+**Resume at #2 while #1 awaits the scheduled check.** Robert confirmed a successful live Leonardo photo test in the isolated local page after `c1ef734`. The app changes are committed locally. No further paid test is needed to diagnose that error.
+
+### Open decisions for the next session
+
+Work through one item at a time. Present a recommendation and choice buttons in Dutch, with matching lettered text options. Record the outcome in this document. Keep the branch local until Robert explicitly requests a push.
+
+- [ ] **1. Firestore recovery.** Check the result of the one-time read-only check scheduled for 21 December 2026 at 09:00 CET. If READY, ask before a second paid restore exercise and cleanup of its temporary database. Otherwise investigate the schedules and logs.
+- [ ] **2. Personal keys — start here.** Ask whether to check and remove Robert’s obsolete remove.bg settings. Start with a read-only inventory without displaying keys. Confirm provider revocation separately if available. Leave Tieme’s credentials untouched. Keep browser-side Leonardo access temporary.
+- [ ] **3. HTML safety.** Review the remaining dynamic HTML locally. Recommend testing a report-only content security policy in staging before enforcement.
+- [ ] **4. Firebase rules.** Compare live and local rules. Keep owner-only reads. Ask whether to release the entitlement rule separately or defer it until #10.
+- [ ] **5. Brew integrity.** Agree on offline behavior. Recommend retaining drafts until connectivity returns. Test interrupted saves and simultaneous web and MCP edits in staging.
+- [ ] **6. History.** Recommend keeping the current 120-row live window and paged archive until measured reads justify server-side summaries. Confirm whether delayed updates to older entries are acceptable.
+- [ ] **7. Notifications.** Request approval for the comment trigger first. Verify it, rerun the comparison, then request separate approval for any corrections. Test two accounts before releasing the client.
+- [ ] **8. Monitoring.** Confirm the monthly budget, currency, alert recipient and telemetry preference. Recommend starting with cloud alerts and leaving browser telemetry off.
+- [ ] **9. Staging.** Choose a separate Firebase project, hosting target and test accounts. Obtain approval before provisioning. Use this environment for the pending integration checks above.
+- [ ] **10. Subscriptions.** Keep enforcement disabled until paid features, provider, trial and cancellation rules are agreed and tested.
+
+### Evidence and remaining work
+
 | # | Priority | Verified result | Remaining work |
 |---:|---|---|---|
-| 1 | Firestore backup and restore | **Live.** Database deletion protection, seven-day PITR, daily backups retained 30 days, Sunday backups retained 12 weeks. A PITR clone matched collection counts and 52 sample documents. The clone was removed. | At 09:55 CET there was no READY scheduled backup yet. Check again after the first daily cycle. A scheduled-backup restore still needs a separate test. |
-| 2 | Protect API keys | **Live containment.** The owner-only profile rule is active. Two of eight profiles had a nonempty remove.bg key and each had two follower records. Access was possible. Actual access is unknown. **Local** Leonardo.Ai uses the synchronous API without a callback. Each user supplies a fresh key in Preferences → Integrations, stored under `users/{uid}/private/leonardo`. | Do not migrate old keys to Leonardo. Coordinate revocation with each owner. Existing keys remain untouched. Browser-side access is temporary. Move calls behind a trusted backend before scaling. Offline replay confirmed an HTTP 200 error array reporting BAD_REQUEST (400) because the public flag was missing. The client now sends `public: false`. Four mocked browser tests passed. Successful live output remains unverified. |
+| 1 | Firestore backup and restore | **Live.** Database deletion protection, seven-day PITR, daily backups retained 30 days, Sunday backups retained 12 weeks. A PITR clone matched collection counts and 52 sample documents. The clone was removed. | At 10:48 CET on 20 December the eur3 backup list was empty. Check again after the first daily cycle. A scheduled-backup restore still needs a separate test. |
+| 2 | Protect API keys | **Live containment.** The owner-only profile rule is active. Two of eight profiles had a nonempty remove.bg key and each had two follower records. Access was possible. Actual access is unknown. **Local** Leonardo.Ai uses the synchronous API without a callback. Each user supplies a fresh key in Preferences → Integrations, stored under `users/{uid}/private/leonardo`. | Do not migrate old keys to Leonardo. Coordinate revocation with each owner. Existing keys remain untouched. Browser-side access is temporary. Move calls behind a trusted backend before scaling. Offline replay confirmed an HTTP 200 error array reporting BAD_REQUEST (400) because the public flag was missing. The client now sends `public: false`. Four mocked browser tests passed. Robert confirmed live output on the local test page. Verify per-user settings and the complete photo flow in staging before release. |
 | 3 | Unsafe HTML | **Local** in `502d08f`. Escaped text, attributes and action arguments across 29 consumers, with HTTP(S) checks for external navigation. Browser tests cover names, quoted IDs, import previews, brew rows and URL handling. | Review remaining dynamic rendering and exercise actual login, photos and integrations before enforcing CSP. No exhaustive XSS assurance. |
 | 4 | Firebase security rules | **Versioned** in `6782c61`. Compared deployed Firestore and Storage rules with the local originals. Tracked both rules and two composite indexes. Emulator tests cover owner, follower, stranger, logged-out, revocation, brew writes and files. | Only the owner-read change shipped. The later entitlement read rule remains local. Review the diff before any future deploy. Keep other cloud configuration ignored. |
 | 5 | Brew and inventory integrity | **Local** in `d62a55f` and `0664c1c`. Transactions cover brew, graph, affected bags and new type. Tested duplicate draft submission, concurrent clients, edits, bag moves, missing bag, deletion and MCP writes. | Requires connectivity. Validate real-device interruption, simultaneous web and MCP edits, and offline expectations on staging. Photo, grinder, pin and some repeat preparation actions remain separate. Imports and legacy clients can still bypass the new transaction. |
@@ -775,7 +794,7 @@ Een eerste betaalde bèta lijkt me haalbaar zonder de hele applicatie te herbouw
 | 9 | Staging and deployment tests | **Local** in `0e79400`. Pages requires guardrails, unit, Firebase, MCP and browser tests and publishes the same tested artifact. Revision check after deployment. Separate staging build tested with placeholder configuration. | Choose a separate Firebase project, test identities and hosting target. No hosted staging project created. Workflows parsed locally, not executed on GitHub. No branch protection changes. |
 | 10 | Server-side subscription rights | **Local, disabled** in `03804cc`. Trusted grants use a revision and expiry. Clients cannot issue grants. Optional MCP enforcement checks the verified UID per request. Tests cover missing, expired, granted, revoked and out-of-order states. | Choose paid capabilities, billing provider, trial and cancellation policy. No checkout, webhook, charges or gates on browser features and other functions. Keep `MCP_REQUIRE_ENTITLEMENT` unset until tested accounts have grants. See [MCP configuration](../cloud/mcp-server/README.md). |
 
-### First actions for the next session
+### Verification and release checklist
 
 1. Run `node scripts/cloud-health.mjs` and `gcloud firestore backups list --project=coffee-dial-buzink --location=eur3`. The health script also flags missing alert policies. Inspect individual fields. Retention grows from enablement. Backups and PITR are independent. If the daily cycle passes without a backup, inspect the schedule and Cloud Audit Logs. Do not remove the existing schedules.
 2. Keep the active Firestore ruleset `d3c93ee0-583d-49fd-81d8-8111d7bb1880` on `coffee-dial-buzink`. The previous version `391d2c57-fb1b-4c81-aded-8821e717a481` allowed follower reads of credentials. Rolling back that rule would reopen exposure. For a future deployment, compare against the active release and keep its ruleset ID for rollback. Owner brew permissions are unchanged.
@@ -788,7 +807,7 @@ Een eerste betaalde bèta lijkt me haalbaar zonder de hele applicatie te herbouw
 - **Firestore.** Restore into a new isolated database in `eur3` after approval. Use the incident timestamp or a READY backup. Compare counts, document paths, content and linked bag, brew and graph records. Review a per-user diff before copying anything to production. Verify the destination and delete only the temporary database after approval. The previous exercise used PITR.
 - **Photos.** Source soft delete is 30 days. Daily transfer `coffee-dial-photos-daily` mirrors `photos/` into the private `coffee-dial-buzink-photos-backup` bucket with 84 days of soft delete. First copy verified all 175 files, 50.51 MiB. A test copy matched by SHA-256 and was removed. Its deleted generation expires 14 March 2027. For recovery, locate the correct generation, restore to a separate path and compare checksums and Firestore references before replacing any live object. This is a mirror with soft delete in the same project and region. It does not cover loss of the project or photos deleted before their first transfer.
 
-### Reproduce the local checks
+### Reproduce the local checks (historical results)
 
 Use Node 22 in CI. On this Mac add `/opt/homebrew/opt/openjdk/bin` to PATH for Java. Dependencies are installed in the worktree. For a fresh checkout use `npm ci` and `npm ci --prefix cloud/mcp-server`.
 
@@ -798,10 +817,11 @@ Use Node 22 in CI. On this Mac add `/opt/homebrew/opt/openjdk/bin` to PATH for J
 | `npm run test:unit` | 11 passed |
 | `npm run test:rules` | 7 passed with local Firestore and Storage emulators |
 | `npm test --prefix cloud/mcp-server` | 57 passed with local Firestore and Auth emulators |
-| `npm run test:smoke:e2e` | 9 passed against the built app, including a new bag and an existing bag |
+| `npm run test:smoke:e2e` | 9 passed in the initial audit, including a new bag and an existing bag |
+| `./node_modules/.bin/playwright test tests/playwright/leonardo.spec.js` | 4 passed after the private generation fix, using simulated responses |
 | `git diff --check 728c8ee..HEAD` | Passed |
 
-The internal browser showed a saved 15 g V60 brew and 202 g left from 217 g in a seeded bag. No production login, live write, phone, physical scale or paid provider call was tested. Trail flagged the history snapshot changes. Both first snapshots are applied and the home cache is saved only after confirmed history and the other collections are ready.
+The internal browser showed a saved 15 g V60 brew and 202 g left from 217 g in a seeded bag. The initial smoke test did not cover production login, live writes, a phone, a physical scale or a paid provider. The later user-run Leonardo test was separate. Trail flagged the history snapshot changes. Both first snapshots are applied and the home cache is saved only after confirmed history and the other collections are ready.
 
 ---
 
