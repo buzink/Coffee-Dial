@@ -90,6 +90,13 @@ describe('bearer checks', () => {
     assert.equal(res.status, 401);
   });
 
+  it('a valid token on GET gets 405 instead of a held-open stream', async () => {
+    const token = await mintAccess(openCfg, { uid: 'alice-uid', email: 'alice@example.com' });
+    const res = await fetch(`${openApp.url}/mcp`, { method: 'GET', headers: { authorization: `Bearer ${token}`, accept: 'text/event-stream' } });
+    assert.equal(res.status, 405);
+    assert.equal(res.headers.get('allow'), 'POST');
+  });
+
   it('a token for an unverified email gets 401', async () => {
     const token = await mintAccess(openCfg, { uid: 'x-uid', email: 'x@example.com', emailVerified: false });
     const res = await fetch(`${openApp.url}/mcp`, { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: '{}' });

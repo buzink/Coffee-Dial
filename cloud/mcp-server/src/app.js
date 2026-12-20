@@ -43,6 +43,12 @@ export function createApp({
       return sendJson(res, 403, { error: err.code, error_description: NOT_ALLOWED_MESSAGE }, CORS);
     }
 
+    // Stateless server that never pushes: refuse the GET stream. Clients would otherwise hold it open
+    // until the Cloud Run request timeout and reconnect, keeping an instance billed around the clock.
+    if (req.method === 'GET') {
+      return sendJson(res, 405, { error: 'method_not_allowed', error_description: 'Use POST.' }, { ...CORS, allow: 'POST' });
+    }
+
     const body = req.method === 'POST' ? await readJson(req, 1024 * 1024) : undefined;
     const server = createMcpServer({ cfg, db, uid: ctx.uid, log });
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
