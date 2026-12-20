@@ -1,8 +1,22 @@
 {
   "firestore": {
-    "rules": "cloud/firebase-config/firebase-firestore.rules"
+    "rules": "cloud/firebase-config/firebase-firestore.rules",
+    "indexes": "cloud/firebase-config/firestore.indexes.json"
   },
   "storage": {
     "rules": "cloud/firebase-config/firebase-storage.rules"
+  },
+  "emulators": {
+    "firestore": {
+      "host": "127.0.0.1",
+      "port": 8080
+    },
+    "storage": {
+      "host": "127.0.0.1",
+      "port": 9198
+    },
+    "ui": {
+      "enabled": false
+    }
   }
 }

@@ -10,5 +10,9 @@ playwright-report/
 blob-report/
 
 # Others
-cloud/firebase-config/
+cloud/firebase-config/*
+!cloud/firebase-config/firebase-*.rules
+!cloud/firebase-config/firestore.indexes.json
+*-debug.log
+.firebase/
 .gcloud/
