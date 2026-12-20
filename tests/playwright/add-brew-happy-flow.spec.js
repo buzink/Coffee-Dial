@@ -82,3 +82,22 @@ test('happy flow: add brew for new coffee creates coffee type, bean, and brew', 
         coffeeTypes: initialCounts.coffeeTypes + 1
     });
 });
+
+test('saving to an existing bag shows the brew and remaining grams', async ({ page }) => {
+    await page.goto('/index.html?smoke=1&e2eSeed=1');
+    await page.waitForFunction(() => window.__coffeeDialSmokeReport?.commandFlows &&
+        window.__coffeeDialSmokeReport.commandFlows.status !== 'pending');
+    await page.locator('#menuAddBrewBtn').click();
+    await page.locator('#savedBeanSelect').selectOption('bean-ethiopia-1');
+    await page.locator('#method').selectOption('V60');
+    await page.locator('#drinkType').selectOption('Filter Coffee');
+    await page.locator('#inputWeight').fill('15');
+    await page.locator('#inputYield').fill('240');
+    await page.locator('#time').fill('165');
+    await page.locator('#notes').fill('Existing bag check');
+    await page.locator('#brewFormModal [data-action-click="submitBrewFormModal(event)"]').click();
+    await expect(page.locator('#brewFormModal')).toBeHidden();
+    await expect(page.getByRole('row').filter({ hasText: 'Existing bag check' })).toHaveCount(1);
+    await openMenuItem(page, '#menuBeansBtn');
+    await expect(page.locator('#beansTableBody tr').filter({ hasText: 'Alemu' })).toContainText('202.0g');
+});

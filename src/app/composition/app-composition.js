@@ -44,6 +44,7 @@ import { escapeHtml, openWebUrl } from '../../core/safe-html.js';
         import { createBrewsTableStatePresetsModule } from '../../features/brews/brews-table-state-presets.js';
         import { createBrewsCoordinator, createBrewsTableCoordinator } from '../coordinators/brews.coordinator.js';
         import { createBrewsController } from '../../features/brews/brews.controller.js';
+        import { createBeansStockServiceModule } from '../../features/beans/beans-stock.service.js';
         import { createBeansStockRepoModule } from '../../features/beans/beans-stock.repo.js';
         import { createBrewsRepo } from '../../features/brews/brews.repo.js';
         import { registerBrewsFilterCommands } from '../../features/brews/brews-filter-commands.js';
@@ -376,6 +377,15 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
         });
         const createE2EBrewsRepo = () => {
             let e2eIdCounter = 1;
+            const { computeBeansLeft } = createBeansStockServiceModule();
+            // The seeded repository has no Firestore snapshot callbacks.
+            const publishBrews = (rows) => {
+                setCoffeesState(rows);
+                setBeansState(getBeansState().map(bag => ({
+                    ...bag, beansLeft: computeBeansLeft(bag, rows)
+                })));
+                renderTable();
+            };
             const nextId = (prefix) => `${prefix}-${Date.now()}-${e2eIdCounter++}`;
             const requireUid = () => {
                 const uid = getCurrentUserState()?.uid;
@@ -400,7 +410,7 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
                     const id = options.id || nextId('brew');
                     if (getCoffeesState().some((item) => item.id === id)) return id;
                     applyDraft(payload, options);
-                    setCoffeesState([...getCoffeesState(), { id, ...payload }]);
+                    publishBrews([...getCoffeesState(), { id, ...payload }]);
                     return id;
                 },
                 addCoffeeType: async (payload) => {
@@ -411,7 +421,7 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
                 },
                 deleteCoffee: async (id) => {
                     requireUid();
-                    setCoffeesState(getCoffeesState().filter((item) => item.id !== id));
+                    publishBrews(getCoffeesState().filter((item) => item.id !== id));
                 },
                 updateBean: async (id, patch) => {
                     requireUid();
@@ -420,7 +430,7 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
                 updateCoffee: async (id, patch, options = {}) => {
                     requireUid();
                     applyDraft(patch, options);
-                    setCoffeesState(getCoffeesState().map((item) => (item.id === id ? { ...item, ...patch } : item)));
+                    publishBrews(getCoffeesState().map((item) => (item.id === id ? { ...item, ...patch } : item)));
                 }
             };
         };
