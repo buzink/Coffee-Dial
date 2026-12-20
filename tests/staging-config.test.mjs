@@ -56,3 +56,12 @@ test('rejects mixed staging project identifiers and production credentials', () 
         { messagingSenderId: '11', appId: '1:11:web:abc' }
     ]) assert.throws(() => stagingSources(JSON.stringify({ ...staging, ...mismatch })));
 });
+
+test('staging can explicitly disable push without a VAPID key', async () => {
+    const { vapidKey, ...config } = staging;
+    const source = await readFile('src/config/firebase.js', 'utf8');
+    const withoutPush = stagingSources(JSON.stringify({ ...config, pushEnabled: false }))(source);
+    assert.match(withoutPush, /const WEB_PUSH_VAPID_KEY = "";/);
+    assert.throws(() => stagingSources(JSON.stringify(config)));
+    assert.throws(() => stagingSources(JSON.stringify({ ...config, pushEnabled: false, vapidKey })));
+});
