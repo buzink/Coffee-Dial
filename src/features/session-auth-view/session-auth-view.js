@@ -371,7 +371,19 @@ export const createSessionAuthViewModule = ({
         console.log('[PERF-DATA] initUserData: start');
         const userDocRef = doc(db, 'users', user.uid);
         const publicProfileRef = doc(db, 'publicProfiles', user.uid);
+        setIntegrationPreferences?.(DEFAULT_INTEGRATION_PREFERENCES);
+        const keyField = document.getElementById('integrationsRemoveBgApiKey');
+        if (keyField) keyField.value = '';
         const snap = await getDoc(userDocRef);
+        try {
+            const integrations = await getDoc(doc(db, 'users', user.uid, 'private', 'integrations'));
+            if (getCurrentUser()?.uid === user.uid) {
+                setIntegrationPreferences?.(normalizeIntegrationPreferences(integrations.data()));
+            }
+        } catch {
+            // A failed private read must not block opening a brew.
+            console.warn('Private integration settings unavailable.');
+        }
         console.log('[PERF-DATA] initUserData: user doc fetched');
         let shouldShowOnboarding = false;
 
@@ -415,17 +427,6 @@ export const createSessionAuthViewModule = ({
                 }
             }
 
-            const normalizedIntegrationPrefs = normalizeIntegrationPreferences(
-                data.integrationPrefs || getIntegrationPreferences?.()
-            );
-            setIntegrationPreferences?.(normalizedIntegrationPrefs);
-            if (!data.integrationPrefs || typeof data.integrationPrefs !== 'object') {
-                try {
-                    await updateDoc(userDocRef, { integrationPrefs: normalizedIntegrationPrefs });
-                } catch (err) {
-                    console.error('Error saving integration preferences', err);
-                }
-            }
         } else {
             loadColumnPreferencesFromStorage();
             await setDoc(userDocRef, {
@@ -433,7 +434,6 @@ export const createSessionAuthViewModule = ({
                 displayName: user.displayName,
                 pinnedBrews: getPinnedBrewsPreferences(),
                 notificationPrefs: DEFAULT_NOTIFICATION_PREFERENCES,
-                integrationPrefs: DEFAULT_INTEGRATION_PREFERENCES,
                 graphTogglePrefs: {},
                 onboardingSeen: false,
                 lastGalleryVisit: null
@@ -451,7 +451,6 @@ export const createSessionAuthViewModule = ({
                 coffeeScale.setGraphTogglePrefs({});
             }
             setNotificationPreferences?.(DEFAULT_NOTIFICATION_PREFERENCES);
-            setIntegrationPreferences?.(DEFAULT_INTEGRATION_PREFERENCES);
         }
 
         const coffeeScale = getCoffeeScale?.();

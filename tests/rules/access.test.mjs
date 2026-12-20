@@ -5,7 +5,7 @@ import { ref, getBytes, uploadBytes, deleteObject } from 'firebase/storage';
 
 let env;
 const owner = 'users/owner';
-const profile = { integrationPrefs: { removeBg: { apiKey: 'fixture' } } };
+const profile = { integrationPrefs: { removeBg: { enabled: false, apiKey: 'fixture' } } };
 const db = uid => uid ? env.authenticatedContext(uid).firestore() : env.unauthenticatedContext().firestore();
 
 before(async () => {
@@ -20,7 +20,7 @@ after(async () => env?.cleanup());
 
 test('only the owner can read settings, even with credentials on an old profile', async () => {
     for (const path of [owner, owner + '/private/ai', owner + '/private/integrations']) {
-        await assertSucceeds(setDoc(doc(db('owner'), path), profile));
+        await assertSucceeds(setDoc(doc(db('owner'), path), path === owner ? profile : profile.integrationPrefs));
         await assertSucceeds(getDoc(doc(db('owner'), path)));
         for (const uid of ['friend', 'other', null]) {
             await assertFails(getDoc(doc(db(uid), path)));
