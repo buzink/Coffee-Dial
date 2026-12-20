@@ -4,7 +4,7 @@
     "projects": ["projects/669572954724"],
     "calendarPeriod": "MONTH"
   },
-  "amount": { "specifiedAmount": { "currencyCode": "BILLING_CURRENCY", "units": "APPROVED_AMOUNT" } },
+  "amount": { "specifiedAmount": { "currencyCode": "EUR", "units": "5" } },
   "thresholdRules": [
     { "thresholdPercent": 0.5 },
     { "thresholdPercent": 0.8 },
