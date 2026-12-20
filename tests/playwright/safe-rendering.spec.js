@@ -68,3 +68,38 @@ test('external navigation only opens web URLs in an isolated tab', async ({ page
     });
     expect(calls).toEqual([['https://example.org/a?b=1&c=2', '_blank', 'noopener,noreferrer']]);
 });
+
+test('column labels stay text and the matching toggle still saves its exact ID', async ({ page }) => {
+    const value = 'A & B " data-extra="yes"><em>Blend</em>';
+    await page.evaluate(async (value) => {
+        const { createBrewsTablePrefModule } = await import('/src/features/brews/brews-table-pref.js');
+        document.body.innerHTML = '<div id="brewsTablePrefsList"></div>';
+        createBrewsTablePrefModule({
+            columnDefs: [{ id: value, label: value }],
+            getColumnPreferences: () => ({}),
+            setColumnPreferences: () => {},
+            renderTable: () => {}
+        }).openBrewsTablePrefs();
+    }, value);
+    await expect(page.locator('em, [data-extra]')).toHaveCount(0, { timeout: 1000 });
+    await expect(page.locator('span')).toHaveText(value);
+    await expect(page.locator('label')).toHaveAttribute('for', 'brew_pref_' + value);
+    await page.getByRole('checkbox').uncheck();
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('columnPreferences')))).toEqual({ [value]: false });
+});
+
+test('brew recipe copies and decaf labels preserve quoted names and step descriptions', async ({ page }) => {
+    const value = 'A & B " data-extra="yes"><em>Blend</em>';
+    await page.evaluate(async (value) => {
+        const { createRecipesFeature } = await import('/src/features/recipes/recipes.js');
+        const { formatCoffeeCellHtml } = await import('/src/core/coffee-display.js');
+        const recipe = { name: value, method: value, steps: [{ type: 'custom', name: value, startSec: 0, description: value }] };
+        document.body.innerHTML = createRecipesFeature().brewCardRecipeHtml({ recipe, recipeId: value })
+            + '<section>' + formatCoffeeCellHtml({ name: value, farmer: 'Farm', roaster: value, decaf: true }) + '</section>';
+    }, value);
+    await expect(page.locator('em, [data-extra]')).toHaveCount(0);
+    await expect(page.locator('[data-brew-card-recipe]')).toHaveAttribute('data-brew-card-recipe', value);
+    await expect(page.locator('.recipe-step-desc')).toHaveText(value);
+    await expect(page.locator('section > div')).toHaveText(value + ' - Farm');
+    await expect(page.locator('section > span')).toHaveText(value);
+});
