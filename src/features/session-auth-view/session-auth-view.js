@@ -360,7 +360,7 @@ export const createSessionAuthViewModule = ({
         if (keyField) keyField.value = '';
         const snap = await getDoc(userDocRef);
         try {
-            const integrations = await getDoc(doc(db, 'users', user.uid, 'private', 'integrations'));
+            const integrations = await getDoc(doc(db, 'users', user.uid, 'private', 'leonardo'));
             if (getCurrentUser()?.uid === user.uid) {
                 setIntegrationPreferences?.(normalizeIntegrationPreferences(integrations.data()));
             }

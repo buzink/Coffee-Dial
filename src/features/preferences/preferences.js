@@ -580,7 +580,7 @@ export const createBrewsPreferencesModule = ({
                     notificationPrefs: nextNotificationPrefs
                 });
                 if (saveIntegrations) {
-                    batch.set(doc(db, 'users', uid, 'private', 'integrations'), nextIntegrationPrefs);
+                    batch.set(doc(db, 'users', uid, 'private', 'leonardo'), nextIntegrationPrefs);
                 }
                 await batch.commit();
             } catch (e) {

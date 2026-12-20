@@ -19,7 +19,7 @@ before(async () => {
 after(async () => env?.cleanup());
 
 test('only the owner can read settings, even with credentials on an old profile', async () => {
-    for (const path of [owner, owner + '/private/ai', owner + '/private/integrations']) {
+    for (const path of [owner, owner + '/private/ai', owner + '/private/integrations', owner + '/private/leonardo']) {
         await assertSucceeds(setDoc(doc(db('owner'), path), path === owner ? profile : profile.integrationPrefs));
         await assertSucceeds(getDoc(doc(db('owner'), path)));
         for (const uid of ['friend', 'other', null]) {
