@@ -53,6 +53,7 @@ export const createBgRemovalModule = ({
             },
             body: JSON.stringify({
                 model: 'remove-bg',
+                public: false,
                 ephemeral: true,
                 base64: true,
                 parameters: {
@@ -62,17 +63,26 @@ export const createBgRemovalModule = ({
                 }
             })
         });
-        if (!response.ok) {
+        const payload = await response.json().catch(() => null);
+        // Leonardo can return a validation error array with HTTP 200.
+        const failure = Array.isArray(payload) ? payload[0] : payload?.errors?.[0];
+        if (!response.ok || failure) {
+            const status = Number.isInteger(failure?.extensions?.statusCode)
+                ? failure.extensions.statusCode : response.ok ? null : response.status;
             const messages = {
+                400: 'Leonardo.Ai rejected the image request (400).',
                 401: 'Check your Leonardo.Ai API key in Preferences > Integrations.',
                 402: 'Check your Leonardo.Ai API credit balance.',
                 413: 'Try a smaller image.',
                 429: 'Leonardo.Ai is rate limiting requests. Try again later.'
             };
-            throw new Error(messages[response.status] || `Leonardo.Ai request failed (${response.status}).`);
+            if (failure?.message === 'public must be boolean') {
+                throw new Error('Leonardo.Ai requires a boolean public setting (400).');
+            }
+            throw new Error(messages[status] || (status
+                ? `Leonardo.Ai request failed (${status}).` : 'Leonardo.Ai reported a processing error.'));
         }
 
-        const payload = await response.json().catch(() => null);
         const generation = readLeonardoGeneration(payload);
         const result = generation?.results?.[0];
         let bytes;

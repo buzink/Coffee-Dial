@@ -20,7 +20,7 @@ test('scissors use the personal Leonardo key even with auto removal disabled', a
     const request = await sent;
     expect(request.headers().authorization).toBe('Bearer fixture-only');
     const body = request.postDataJSON();
-    expect(body).toMatchObject({ model: 'remove-bg', ephemeral: true, base64: true, parameters: { format: 'png', size: 'auto' } });
+    expect(body).toMatchObject({ model: 'remove-bg', public: false, ephemeral: true, base64: true, parameters: { format: 'png', size: 'auto' } });
     expect(body.parameters.guidances.image_reference[0].image).toMatchObject({ type: 'BASE64', data: expect.any(String) });
     await expect(page.getByText(/Failed to remove background: Check your Leonardo/).first()).toBeVisible();
     await expect(page.locator('#coffeeTypeCardImage')).toHaveAttribute('src', /icon[.]png$/);
@@ -80,4 +80,25 @@ test('temporary results use a separate credential-free download and never retry 
     });
     expect(outcome).toEqual({ requests: ['POST', 'GET', 'POST', 'POST', 'POST'], same: true,
         unsafe: 'Leonardo.Ai returned an unsupported image link.', blocked: 'Leonardo.Ai blocked the output.' });
+});
+
+test('HTTP 200 validation failures are reported without exposing response details or retrying', async ({ page }) => {
+    await page.goto('/index.html?e2eSeed=1');
+    const result = await page.evaluate(async () => {
+        const { createBgRemovalModule } = await import('/src/features/ai-import/bg-removal.js');
+        const requests = [];
+        const service = createBgRemovalModule({
+            getIntegrationPreferences: () => ({ removeBg: { apiKey: 'fixture-only', enabled: true } }),
+            fetchFn: async (_, options) => {
+                requests.push(JSON.parse(options.body).public);
+                return Response.json([{
+                    message: 'public must be boolean',
+                    extensions: { statusCode: 400, code: 'BAD_REQUEST', errorCode: 1, errorMessages: ['private detail'] }
+                }]);
+            }
+        });
+        const message = await service.removeCoffeeImageBackground(new File(['image'], 'bag.jpg')).catch(e => e.message);
+        return { requests, message };
+    });
+    expect(result).toEqual({ requests: [false], message: 'Leonardo.Ai requires a boolean public setting (400).' });
 });
