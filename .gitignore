@@ -16,3 +16,4 @@ cloud/firebase-config/*
 *-debug.log
 .firebase/
 .gcloud/
+dist-staging/

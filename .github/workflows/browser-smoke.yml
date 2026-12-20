@@ -1,48 +1,49 @@
-name: Browser smoke
-
+name: Verify release
 on:
-  push:
-    branches: [ "main" ]
   pull_request:
-    branches: [ "main" ]
+    branches: [main]
+  workflow_call:
+    inputs:
+      publish_artifact:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
 
 jobs:
-  smoke:
+  verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: '20'
-
-      - name: Install dependencies
-        run: npm install
-
-      - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
-
-      - name: Run seeded browser smoke
-        run: npx playwright test -c playwright.config.mjs tests/playwright
-
-  happy-flow:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
         with:
-          node-version: '20'
-
-      - name: Install dependencies
-        run: npm install
-
-      - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
-
-      - name: Run add-brew happy-flow
-        run: npx playwright test -c playwright.config.mjs tests/playwright/add-brew-happy-flow.spec.js
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci
+      - run: npm ci --prefix cloud/mcp-server
+      - run: npm run check:stage4
+      - run: npm run test:unit
+      - run: npm run test:rules
+      - run: npm test --prefix cloud/mcp-server
+      - run: ./node_modules/.bin/playwright install --with-deps chromium
+      - name: Stamp the release before testing
+        run: |
+          BUILD_STAMP="$(date -u '+%y-%m-%d %H:%M')"
+          COMMIT_SHA="$(git rev-parse --short HEAD)"
+          cat > src/config/build-info.js <<JS
+          window.__coffeeDialBuildInfo = { buildStamp: '${BUILD_STAMP}', commit: '${COMMIT_SHA}' };
+          JS
+          sed -i "s/__BUILD_INFO_VERSION__/${COMMIT_SHA}/g" index.html
+      - name: Stage the built bundle locally and test the brew flow
+        run: npm run test:smoke:e2e
+      - name: Upload the tested bundle without rebuilding
+        if: inputs.publish_artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./dist

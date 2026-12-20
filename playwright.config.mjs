@@ -7,14 +7,13 @@ export default defineConfig({
         timeout: 15_000
     },
     use: {
-        baseURL: 'http://127.0.0.1:4173',
+        baseURL: 'http://127.0.0.1:4273',
         trace: 'retain-on-failure'
     },
     webServer: {
-        // Larger listen backlog: the default (5) resets connections when the app bursts ~170 module requests.
-        command: 'python3 -c "import http.server as h; h.ThreadingHTTPServer.request_queue_size = 512; h.test(HandlerClass=h.SimpleHTTPRequestHandler, ServerClass=h.ThreadingHTTPServer, port=4173, bind=\'127.0.0.1\')"',
-        url: 'http://127.0.0.1:4173/index.html',
-        reuseExistingServer: !process.env.CI,
+        command: 'npm run build:js && node scripts/serve-preview.mjs',
+        url: 'http://127.0.0.1:4273/index.html',
+        reuseExistingServer: false,
         timeout: 30_000
     }
 });
