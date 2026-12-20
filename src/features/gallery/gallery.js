@@ -115,15 +115,14 @@ const createGalleryCommentsModule = ({
     collection,
     doc,
     deleteDoc,
-    updateDoc,
     query,
     orderBy,
     limit,
     getDocs,
     addDoc
 }) => {
-    if (!db || !collection || !doc || !deleteDoc || !updateDoc || !query || !orderBy || !limit || !getDocs || !addDoc) {
-        throw new Error('createGalleryCommentsModule requires { db, collection, doc, deleteDoc, updateDoc, query, orderBy, limit, getDocs, addDoc }');
+    if (!db || !collection || !doc || !deleteDoc || !query || !orderBy || !limit || !getDocs || !addDoc) {
+        throw new Error('createGalleryCommentsModule requires { db, collection, doc, deleteDoc, query, orderBy, limit, getDocs, addDoc }');
     }
 
     const normalizeCommentText = (text) => (text ?? '').toString().trim();
@@ -158,14 +157,6 @@ const createGalleryCommentsModule = ({
             createdAt: new Date().toISOString()
         };
         const createdRef = await addDoc(collection(db, 'photos', photoId, 'comments'), payload);
-        try {
-            await updateDoc(doc(db, 'photos', photoId), {
-                lastCommentAt: payload.createdAt,
-                lastCommentByUid: user.uid
-            });
-        } catch (error) {
-            console.warn('Could not update moment comment metadata:', error);
-        }
         return {
             id: createdRef.id,
             ...payload
@@ -179,16 +170,6 @@ const createGalleryCommentsModule = ({
         if (commentUid && commentUid !== user.uid) throw new Error('You can only delete your own comments.');
 
         await deleteDoc(doc(db, 'photos', photoId, 'comments', commentId));
-        try {
-            const latest = await listComments({ photoId, max: 1 });
-            const latestComment = latest[0] || null;
-            await updateDoc(doc(db, 'photos', photoId), {
-                lastCommentAt: latestComment?.createdAt || null,
-                lastCommentByUid: latestComment?.uid || null
-            });
-        } catch (error) {
-            console.warn('Could not refresh moment comment metadata after delete:', error);
-        }
     };
 
     return {
@@ -256,7 +237,6 @@ export const createGalleryModule = ({
         collection,
         doc,
         deleteDoc,
-        updateDoc,
         query,
         orderBy,
         limit,

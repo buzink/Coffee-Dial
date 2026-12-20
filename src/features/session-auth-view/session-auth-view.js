@@ -811,8 +811,6 @@ export const createSessionAuthViewModule = ({
         let hasNewComments = false;
         let sharedPhotosSnapshot = null;
         let ownPhotosSnapshot = null;
-        let commentWatchersUnsubs = [];
-        const latestCommentByPhotoId = new Map();
         let pendingFriendRequestsCount = 0;
 
         const syncAvatarBadge = () => {
@@ -850,84 +848,9 @@ export const createSessionAuthViewModule = ({
                 });
             };
 
-            const unreadFromMetadata = hasUnreadInSnapshot(sharedPhotosSnapshot) || hasUnreadInSnapshot(ownPhotosSnapshot);
-            const unreadFromLiveWatchers = Array.from(latestCommentByPhotoId.values()).some((entry) => {
-                const commentAt = toDate(entry?.createdAt);
-                if (!commentAt || commentAt <= baseline) return false;
-                if (entry?.uid && entry.uid === uid) return false;
-                return true;
-            });
-            hasNewComments = unreadFromMetadata || unreadFromLiveWatchers;
-        };
-
-        const clearCommentWatchers = () => {
-            commentWatchersUnsubs.forEach((unsub) => {
-                try { unsub(); } catch (_) {}
-            });
-            commentWatchersUnsubs = [];
-            latestCommentByPhotoId.clear();
-        };
-
-        const getRecentPhotoIdsForCommentWatchers = (max = 40) => {
-            const docs = [];
-            if (ownPhotosSnapshot && !ownPhotosSnapshot.empty) {
-                ownPhotosSnapshot.docs.forEach((docSnap) => docs.push(docSnap));
-            }
-            if (sharedPhotosSnapshot && !sharedPhotosSnapshot.empty) {
-                sharedPhotosSnapshot.docs.forEach((docSnap) => docs.push(docSnap));
-            }
-            const unique = new Map();
-            docs.forEach((docSnap) => {
-                if (!unique.has(docSnap.id)) unique.set(docSnap.id, docSnap);
-            });
-            return Array.from(unique.values())
-                .sort((a, b) => {
-                    const aDate = toDate(a.data()?.createdAt);
-                    const bDate = toDate(b.data()?.createdAt);
-                    const aTime = aDate ? aDate.getTime() : 0;
-                    const bTime = bDate ? bDate.getTime() : 0;
-                    return bTime - aTime;
-                })
-                .slice(0, Math.max(1, max))
-                .map((docSnap) => docSnap.id);
-        };
-
-        const refreshCommentWatchers = () => {
-            clearCommentWatchers();
-            const ids = getRecentPhotoIdsForCommentWatchers(40);
-            if (!ids.length) {
-                syncCommentBadges();
-                syncGalleryBadge();
-                return;
-            }
-            ids.forEach((photoId) => {
-                const latestCommentQ = query(
-                    collection(db, 'photos', photoId, 'comments'),
-                    orderBy('createdAt', 'desc'),
-                    limit(1)
-                );
-                let watcherUnsub = () => {};
-                watcherUnsub = onSnapshot(
-                    latestCommentQ,
-                    (snapshot) => {
-                        if (snapshot.empty) latestCommentByPhotoId.delete(photoId);
-                        else latestCommentByPhotoId.set(photoId, snapshot.docs[0].data() || {});
-                        syncCommentBadges();
-                        syncGalleryBadge();
-                    },
-                    (error) => {
-                        if (error?.code !== 'permission-denied') {
-                            console.error('Comment notification watcher error:', error);
-                        }
-                        // Stop this watcher on permission failures for inaccessible comment subcollections.
-                        watcherUnsub();
-                        latestCommentByPhotoId.delete(photoId);
-                        syncCommentBadges();
-                        syncGalleryBadge();
-                    }
-                );
-                commentWatchersUnsubs.push(watcherUnsub);
-            });
+            // The server updates the photo on every comment change, including comments
+            // by viewers who cannot edit the parent photo under the security rules.
+            hasNewComments = hasUnreadInSnapshot(sharedPhotosSnapshot) || hasUnreadInSnapshot(ownPhotosSnapshot);
         };
 
         const syncGalleryBadge = () => {
@@ -946,7 +869,6 @@ export const createSessionAuthViewModule = ({
             (snapshot) => {
                 latestPhotoDate = snapshot.empty ? null : snapshot.docs[0].data().createdAt;
                 sharedPhotosSnapshot = snapshot;
-                refreshCommentWatchers();
                 syncCommentBadges();
                 syncGalleryBadge();
             },
@@ -954,7 +876,6 @@ export const createSessionAuthViewModule = ({
                 console.error('Photo notification listener error:', error);
                 latestPhotoDate = null;
                 sharedPhotosSnapshot = null;
-                refreshCommentWatchers();
                 syncCommentBadges();
                 syncGalleryBadge();
             }
@@ -963,14 +884,12 @@ export const createSessionAuthViewModule = ({
             ownPhotosQ,
             (snapshot) => {
                 ownPhotosSnapshot = snapshot;
-                refreshCommentWatchers();
                 syncCommentBadges();
                 syncGalleryBadge();
             },
             (error) => {
                 console.error('Own photo notification listener error:', error);
                 ownPhotosSnapshot = null;
-                refreshCommentWatchers();
                 syncCommentBadges();
                 syncGalleryBadge();
             }
@@ -1022,7 +941,6 @@ export const createSessionAuthViewModule = ({
         );
 
         setUnsubscribeNotifications(() => {
-            clearCommentWatchers();
             unsubSharedPhotos();
             unsubOwnPhotos();
             unsubUser();
