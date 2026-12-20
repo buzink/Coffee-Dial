@@ -62,3 +62,14 @@ test('photo files are private to the uploader', async () => {
     }
     await assertSucceeds(deleteObject(mine));
 });
+
+test('owners can inspect their own grant but no client can issue one', async () => {
+    const path = owner + '/entitlements/current';
+    await env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), path), { mcp: false }));
+    await assertSucceeds(getDoc(doc(db('owner'), path)));
+    for (const uid of ['owner', 'friend', 'other', null]) {
+        if (uid !== 'owner') await assertFails(getDoc(doc(db(uid), path)));
+        await assertFails(setDoc(doc(db(uid), path), { mcp: true }));
+        await assertFails(deleteDoc(doc(db(uid), path)));
+    }
+});

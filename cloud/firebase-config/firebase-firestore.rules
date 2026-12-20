@@ -86,6 +86,12 @@ service cloud.firestore {
         allow read, write: if isOwner(userId);
       }
 
+      // Billing grants are issued exclusively by the trusted backend.
+      match /entitlements/current {
+        allow get: if isOwner(userId);
+        allow write: if false;
+      }
+
       // Owner-only settings such as the user's own AI API key. Never readable by followers.
       match /private/{docId} {
         allow read, write: if isOwner(userId);

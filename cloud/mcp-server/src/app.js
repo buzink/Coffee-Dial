@@ -3,6 +3,7 @@
 
 import http from 'node:http';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import { mayUseMcp } from './entitlements.js';
 import { authenticate, NOT_ALLOWED_MESSAGE } from './auth.js';
 import { AuthError } from './errors.js';
 import { createMcpServer } from './tools.js';
@@ -43,6 +44,9 @@ export function createApp({
       return sendJson(res, 403, { error: err.code, error_description: NOT_ALLOWED_MESSAGE }, CORS);
     }
 
+    if (cfg.requireEntitlement && !await mayUseMcp(db, ctx.uid)) {
+      return sendJson(res, 403, { error: 'entitlement_required' }, CORS);
+    }
     const body = req.method === 'POST' ? await readJson(req, 1024 * 1024) : undefined;
     const server = createMcpServer({ cfg, db, uid: ctx.uid, log });
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
