@@ -1,3 +1,4 @@
+import { escapeHtml } from '../../core/safe-html.js';
 import { formatBrewTimeInput, parseBrewTime } from '../../core/format.js';
 import { buildBagOptionsHtml } from './bag-options.js';
 import { createBrewsVmModule } from './brews.vm.js';
@@ -360,7 +361,7 @@ export const createBrewsActionsModule = ({
         toggleForm(true);
         setCoffeeDetailsCollapsed(true);
         document.getElementById('formContainer').classList.remove('editing-mode');
-        document.getElementById('formTitle').innerHTML = `<span>${title}</span>`;
+        document.getElementById('formTitle').innerHTML = `<span>${escapeHtml(title)}</span>`;
         document.getElementById('submitBtn').innerHTML = '<span>Save copy</span>';
         setAiAddVisibility(false);
         await presentPreparedForm({ title, syncTitleFromForm: true });
@@ -407,7 +408,7 @@ export const createBrewsActionsModule = ({
         toggleForm(true);
         setCoffeeDetailsCollapsed(true);
         document.getElementById('formContainer').classList.remove('editing-mode');
-        document.getElementById('formTitle').innerHTML = `<span>${title}</span>`;
+        document.getElementById('formTitle').innerHTML = `<span>${escapeHtml(title)}</span>`;
         document.getElementById('submitBtn').innerHTML = '<span>Save copy</span>';
         setAiAddVisibility(false);
         await presentPreparedForm({ title, syncTitleFromForm: true });

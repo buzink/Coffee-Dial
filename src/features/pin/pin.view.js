@@ -1,3 +1,4 @@
+import { escapeHtml } from '../../core/safe-html.js';
 import { formatCoffeeLabel } from '../../core/coffee-display.js';
 
 export const createPinViewModule = ({ getBeanCalculatedStock, getCoffeeTypeDisplay }) => {
@@ -111,7 +112,7 @@ export const createPinViewModule = ({ getBeanCalculatedStock, getCoffeeTypeDispl
         if (hideDetailsInitially) {
             return '<div class="pr-16 relative z-10" data-pin-details-stage="loading"><div class="h-3 w-20 rounded bg-coffee-200 dark:bg-[#44403c] animate-pulse"></div><div class="h-2.5 w-24 mt-2 rounded bg-coffee-200 dark:bg-[#44403c] animate-pulse"></div><div class="h-2.5 w-16 mt-2 rounded bg-coffee-200 dark:bg-[#44403c] animate-pulse"></div></div>';
         }
-        return `<div class="pr-16 relative z-10"><p class="font-bold text-coffee-900 dark:text-white truncate text-sm leading-tight" title="${farmerText}">${farmerText}</p><p class="text-[10px] text-coffee-500 dark:text-[#e7e5e4] truncate font-medium">${roasterText}</p><div class="flex items-center mt-1">${decafIcon}</div></div>`;
+        return `<div class="pr-16 relative z-10"><p class="font-bold text-coffee-900 dark:text-white truncate text-sm leading-tight" title="${escapeHtml(farmerText)}">${escapeHtml(farmerText)}</p><p class="text-[10px] text-coffee-500 dark:text-[#e7e5e4] truncate font-medium">${escapeHtml(roasterText)}</p><div class="flex items-center mt-1">${decafIcon}</div></div>`;
     };
 
     const buildPinnedTileImageCardMarkup = ({ imageUrl, titleText, stage = 'ready' }) => {
@@ -123,7 +124,7 @@ export const createPinViewModule = ({ getBeanCalculatedStock, getCoffeeTypeDispl
         if (!imageUrl) {
             return `<div data-pin-image-card="placeholder" class="${baseClass}" style="position:absolute; right:0.5rem; bottom:0.5rem; z-index:20;"><div class="w-full h-full bg-gradient-to-br from-coffee-200 via-coffee-100 to-coffee-200 dark:from-[#44403c] dark:via-[#34302e] dark:to-[#44403c]"></div><div class="absolute inset-0 flex items-center justify-center text-coffee-400 dark:text-[#78716c]"><i class="fa-regular fa-image text-xs"></i></div></div>`;
         }
-        return `<div data-pin-image-card="img" class="${baseClass}" style="position:absolute; right:0.5rem; bottom:0.5rem; z-index:20;"><img data-pin-image-img src="${imageUrl}" alt="${titleText}" class="w-full h-full object-cover" loading="lazy" decoding="async"></div>`;
+        return `<div data-pin-image-card="img" class="${baseClass}" style="position:absolute; right:0.5rem; bottom:0.5rem; z-index:20;"><img data-pin-image-img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(titleText)}" class="w-full h-full object-cover" loading="lazy" decoding="async"></div>`;
     };
 
     const wirePinnedTileImageState = (tile) => {

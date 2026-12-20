@@ -1,3 +1,4 @@
+import { escapeHtml } from '../../core/safe-html.js';
 export const createBrewFormUiModule = ({
     getScaData,
     getScaState,
@@ -39,7 +40,7 @@ export const createBrewFormUiModule = ({
         const leafNode = scaState.path.length > 0 ? scaState.path[scaState.path.length - 1] : null;
 
         if (leafNode) {
-            display.innerHTML = `<div class="flex flex-col sm:flex-row justify-between items-center gap-2 bg-coffee-100 dark:bg-[#292524] p-2 rounded"><span class="text-xs text-coffee-500 italic">${pathString}</span><div class="flex gap-2"><button data-action-click="resetSca()" class="text-xs text-coffee-600 dark:text-[#a8a29e] hover:text-red-500 underline">Reset</button><button type="button" data-action-click="addScaToNotes()" class="bg-green-500 hover:bg-green-600 text-white text-xs font-bold px-3 py-1 rounded shadow-sm transition-colors"><i class="fa-solid fa-plus mr-1"></i> Add "${leafNode}"</button></div></div>`;
+            display.innerHTML = `<div class="flex flex-col sm:flex-row justify-between items-center gap-2 bg-coffee-100 dark:bg-[#292524] p-2 rounded"><span class="text-xs text-coffee-500 italic">${escapeHtml(pathString)}</span><div class="flex gap-2"><button data-action-click="resetSca()" class="text-xs text-coffee-600 dark:text-[#a8a29e] hover:text-red-500 underline">Reset</button><button type="button" data-action-click="addScaToNotes()" class="bg-green-500 hover:bg-green-600 text-white text-xs font-bold px-3 py-1 rounded shadow-sm transition-colors"><i class="fa-solid fa-plus mr-1"></i> Add "${escapeHtml(leafNode)}"</button></div></div>`;
         } else {
             display.innerHTML = '<span class="text-coffee-400 font-normal italic text-xs">Tap categories below to build a flavor...</span>';
         }

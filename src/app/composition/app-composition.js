@@ -1,3 +1,4 @@
+import { escapeHtml, openWebUrl } from '../../core/safe-html.js';
         import { WEB_PUSH_VAPID_KEY, app as firebaseApp, auth, db, provider, getFunctionsInstance, loadFunctionsApi, loadMessagingApi, getStorageInstance, loadStorageApi } from '../../config/firebase.js';
         import { signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js';
         import { collection, collectionGroup, doc, setDoc, addDoc, updateDoc, deleteDoc, getDoc, getDocs, getDocsFromCache, arrayUnion, arrayRemove, onSnapshot, query, writeBatch, deleteField, where, orderBy, limit, startAfter } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
@@ -1872,7 +1873,7 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
 
         const openExternalUrl = (url) => {
             if (!url) return;
-            window.open(url, '_blank', 'noopener,noreferrer');
+            openWebUrl(url);
         };
 
         const {
@@ -2768,7 +2769,7 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
             const authContainer = document.getElementById('authContainer');
             if (authContainer) {
                 authContainer.classList.remove('invisible');
-                authContainer.innerHTML = `<div class="flex items-center gap-3"><button data-action-click="openFriendsModal()" class="relative flex-shrink-0 hover:opacity-80 transition-opacity" aria-label="Open friends profile"><img src="${user.photoURL}" alt="${user.displayName || 'User avatar'}" class="w-8 h-8 flex-shrink-0 rounded-full border border-coffee-200 dark:border-[#44403c]" title="${user.displayName}"></button></div>`;
+                authContainer.innerHTML = `<div class="flex items-center gap-3"><button data-action-click="openFriendsModal()" class="relative flex-shrink-0 hover:opacity-80 transition-opacity" aria-label="Open friends profile"><img src="${escapeHtml(user.photoURL)}" alt="${escapeHtml(user.displayName || 'User avatar')}" class="w-8 h-8 flex-shrink-0 rounded-full border border-coffee-200 dark:border-[#44403c]" title="${escapeHtml(user.displayName)}"></button></div>`;
             }
             document.getElementById('viewSelectorContainer')?.classList.remove('hidden');
             document.getElementById('signedOutAuthBody')?.classList.add('hidden');

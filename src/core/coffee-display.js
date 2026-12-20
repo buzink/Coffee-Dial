@@ -1,3 +1,4 @@
+import { escapeHtml } from './safe-html.js';
 import { getOriginMacroRegion } from './origin-regions.js';
 
 const cleanPart = (value) => {
@@ -32,13 +33,13 @@ export const formatCoffeeCellHtml = (display = {}) => {
     const decafIcon = display.decaf
         ? '<i class="fa-solid fa-moon text-[10px] text-coffee-500 dark:text-[#a8a29e] pl-3" title="Decaf"></i>'
         : '';
-    const label = formatCoffeeLabel(display);
+    const label = escapeHtml(formatCoffeeLabel(display));
     // Keep the moon on the line of the last word, so it never wraps on its own.
     const splitAt = label.lastIndexOf(' ') + 1;
     const nameHtml = decafIcon
         ? `${label.slice(0, splitAt)}<span class="whitespace-nowrap">${label.slice(splitAt)}${decafIcon}</span>`
         : label;
-    return `<div>${nameHtml}</div><span class="text-xs text-coffee-500">${roaster}</span>`;
+    return `<div>${nameHtml}</div><span class="text-xs text-coffee-500">${escapeHtml(roaster)}</span>`;
 };
 
 export const createCoffeeDisplayModule = ({ getBeans, getCoffeeTypes }) => {

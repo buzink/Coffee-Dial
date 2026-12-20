@@ -1,3 +1,4 @@
+import { openWebUrl } from '../../core/safe-html.js';
 import { createCoffeesVmModule } from './coffees.vm.js';
 import { isDraftItem, setCardAddingMode, toSavedFields, withoutDrafts } from '../../core/draft-items.js';
 
@@ -138,7 +139,7 @@ export const createCoffeeTypeCardModule = ({
             });
             return;
         }
-        window.open(url, '_blank');
+        openWebUrl(url);
     };
 
     const removeCoffeeTypePhoto = async (e) => {

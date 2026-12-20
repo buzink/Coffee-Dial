@@ -1,3 +1,4 @@
+import { escapeHtml, escapeActionArg } from '../../core/safe-html.js';
 import { hasInlineBrewGraph } from '../../core/brew-graphs.js';
 import { formatCoffeeLabel } from '../../core/coffee-display.js';
 const LAB_RESULT_AXIS_FIELDS = [
@@ -31,7 +32,6 @@ const AXIS_SKIP_REASONS = Object.freeze({
     UNKNOWN_AXIS: 'unknown-axis'
 });
 
-const escapeAttr = (value) => String(value || '').replace(/'/g, "\\'");
 const toNumber = (value) => {
     if (typeof value === 'number') return Number.isFinite(value) ? value : null;
     if (typeof value === 'string') {
@@ -681,8 +681,8 @@ export const createLabResultsModule = ({
             return `
                 <button
                     type="button"
-                    data-action-click="toggleLabResultBrewSelection('${escapeAttr(brew.id)}')"
-                    data-action-pointerdown="startLabResultBrewLongPress('${escapeAttr(brew.id)}', event)"
+                    data-action-click="toggleLabResultBrewSelection('${escapeActionArg(brew.id)}')"
+                    data-action-pointerdown="startLabResultBrewLongPress('${escapeActionArg(brew.id)}', event)"
                     class="w-full text-left px-3 py-2 rounded-lg border transition-colors ${
                         selected
                             ? 'bg-green-50 dark:bg-green-900/20 border-green-300 dark:border-green-700'
@@ -691,13 +691,13 @@ export const createLabResultsModule = ({
                 >
                     <div class="flex items-center justify-between gap-2">
                         <div class="min-w-0">
-                            <div class="text-xs font-bold text-coffee-800 dark:text-white truncate">${title}</div>
-                            <div class="text-[11px] text-coffee-500 dark:text-[#a8a29e] truncate">${subtitle}</div>
+                            <div class="text-xs font-bold text-coffee-800 dark:text-white truncate">${escapeHtml(title)}</div>
+                            <div class="text-[11px] text-coffee-500 dark:text-[#a8a29e] truncate">${escapeHtml(subtitle)}</div>
                         </div>
                         <div class="text-[10px] text-coffee-400 dark:text-[#78716c] whitespace-nowrap">${formatDate(brew.createdAt)}</div>
                     </div>
                     <div class="mt-1 flex items-end justify-between gap-2">
-                        <div class="text-[11px] text-coffee-600 dark:text-[#a8a29e]">${meta}</div>
+                        <div class="text-[11px] text-coffee-600 dark:text-[#a8a29e]">${escapeHtml(meta)}</div>
                         ${lineDot}
                     </div>
                 </button>

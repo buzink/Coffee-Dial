@@ -1,3 +1,4 @@
+import { escapeHtml, openWebUrl } from '../../core/safe-html.js';
 import { getBrewGrinderName } from '../../core/brew-fields.js';
 import { formatCoffeeLabel } from '../../core/coffee-display.js';
 const createGalleryLikesModule = ({
@@ -613,7 +614,7 @@ export const createGalleryModule = ({
             });
             return;
         }
-        window.open(url, '_blank', 'noopener,noreferrer');
+        openWebUrl(url);
     };
 
     const getSelectedMomentType = () => {
@@ -1763,7 +1764,7 @@ export const createGalleryModule = ({
             following.forEach((f) => {
                 const div = document.createElement('div');
                 div.className = 'flex items-center justify-between p-2 rounded bg-coffee-50 dark:bg-[#1c1917] border border-coffee-100 dark:border-[#44403c]';
-                div.innerHTML = `<span class="text-sm font-medium text-coffee-800 dark:text-[#d6ccc2]">${f.name || f.uid}</span><div class="relative inline-block w-10 align-middle select-none transition duration-200 ease-in"><input type="checkbox" id="share_${f.uid}" value="${f.uid}" checked class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer border-gray-300 dark:border-gray-600"/><label for="share_${f.uid}" class="toggle-label block overflow-hidden h-5 rounded-full bg-gray-300 dark:bg-gray-700 cursor-pointer"></label></div>`;
+                div.innerHTML = `<span class="text-sm font-medium text-coffee-800 dark:text-[#d6ccc2]">${escapeHtml(f.name || f.uid)}</span><div class="relative inline-block w-10 align-middle select-none transition duration-200 ease-in"><input type="checkbox" id="share_${escapeHtml(f.uid)}" value="${escapeHtml(f.uid)}" checked class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer border-gray-300 dark:border-gray-600"/><label for="share_${escapeHtml(f.uid)}" class="toggle-label block overflow-hidden h-5 rounded-full bg-gray-300 dark:bg-gray-700 cursor-pointer"></label></div>`;
                 list.appendChild(div);
             });
         }
@@ -2176,7 +2177,7 @@ export const createGalleryModule = ({
                 const grinderLabel = details.grinder || 'Grind';
                 const grindValue = details.grind || '-';
                 const timeBlock = timeText
-                    ? `<div data-details-tip="Total extraction time in seconds."><div class="text-[10px] text-coffee-400 dark:text-[#57534e] uppercase">Time</div><div class="font-bold text-coffee-800 dark:text-[#d6ccc2]">${timeText}</div></div>`
+                    ? `<div data-details-tip="Total extraction time in seconds."><div class="text-[10px] text-coffee-400 dark:text-[#57534e] uppercase">Time</div><div class="font-bold text-coffee-800 dark:text-[#d6ccc2]">${escapeHtml(timeText)}</div></div>`
                     : '';
                 const detailsWrap = document.createElement('div');
                 detailsWrap.className = 'p-3 bg-coffee-50 dark:bg-[#1c1917] border-b border-coffee-100 dark:border-[#44403c]';
@@ -2188,14 +2189,14 @@ export const createGalleryModule = ({
                         <span class="text-[10px] font-bold text-coffee-500 dark:text-[#78716c] uppercase"><i class="fa-solid fa-flask mr-1"></i> Brew stats</span>
                     </div>
                     <div class="grid grid-cols-3 gap-2 text-center mb-2">
-                        <div data-details-tip="Input coffee dose in grams." class="bg-white dark:bg-[#292524] p-2 rounded border border-coffee-100 dark:border-[#44403c]"><div class="text-[10px] text-coffee-400 dark:text-[#57534e] uppercase">In</div><div class="font-mono font-bold text-coffee-900 dark:text-white">${inText}</div></div>
-                        <div data-details-tip="Brew ratio as input to output (1:x)." class="bg-white dark:bg-[#292524] p-2 rounded border border-coffee-100 dark:border-[#44403c]"><div class="text-[10px] text-coffee-400 dark:text-[#57534e] uppercase">Ratio</div><div class="font-mono font-bold text-coffee-900 dark:text-white">${ratioText}</div></div>
-                        <div data-details-tip="Output beverage weight in grams." class="bg-white dark:bg-[#292524] p-2 rounded border border-coffee-100 dark:border-[#44403c]"><div class="text-[10px] text-coffee-400 dark:text-[#57534e] uppercase">Out</div><div class="font-mono font-bold text-coffee-900 dark:text-white">${outText}</div></div>
+                        <div data-details-tip="Input coffee dose in grams." class="bg-white dark:bg-[#292524] p-2 rounded border border-coffee-100 dark:border-[#44403c]"><div class="text-[10px] text-coffee-400 dark:text-[#57534e] uppercase">In</div><div class="font-mono font-bold text-coffee-900 dark:text-white">${escapeHtml(inText)}</div></div>
+                        <div data-details-tip="Brew ratio as input to output (1:x)." class="bg-white dark:bg-[#292524] p-2 rounded border border-coffee-100 dark:border-[#44403c]"><div class="text-[10px] text-coffee-400 dark:text-[#57534e] uppercase">Ratio</div><div class="font-mono font-bold text-coffee-900 dark:text-white">${escapeHtml(ratioText)}</div></div>
+                        <div data-details-tip="Output beverage weight in grams." class="bg-white dark:bg-[#292524] p-2 rounded border border-coffee-100 dark:border-[#44403c]"><div class="text-[10px] text-coffee-400 dark:text-[#57534e] uppercase">Out</div><div class="font-mono font-bold text-coffee-900 dark:text-white">${escapeHtml(outText)}</div></div>
                     </div>
                     <div class="grid grid-cols-3 gap-2 text-center border-t border-coffee-200 dark:border-[#44403c] pt-2">
-                        <div data-details-tip="Grind setting used for this brew."><div class="text-[10px] text-coffee-400 dark:text-[#57534e] uppercase truncate px-1">${grinderLabel}</div><div class="font-bold text-coffee-800 dark:text-[#d6ccc2]">${grindValue}</div></div>
+                        <div data-details-tip="Grind setting used for this brew."><div class="text-[10px] text-coffee-400 dark:text-[#57534e] uppercase truncate px-1">${escapeHtml(grinderLabel)}</div><div class="font-bold text-coffee-800 dark:text-[#d6ccc2]">${escapeHtml(grindValue)}</div></div>
                         ${timeBlock}
-                        <div data-details-tip="Water temperature used during extraction."><div class="text-[10px] text-coffee-400 dark:text-[#57534e] uppercase">Temp</div><div class="font-bold text-coffee-800 dark:text-[#d6ccc2]">${tempText}</div></div>
+                        <div data-details-tip="Water temperature used during extraction."><div class="text-[10px] text-coffee-400 dark:text-[#57534e] uppercase">Temp</div><div class="font-bold text-coffee-800 dark:text-[#d6ccc2]">${escapeHtml(tempText)}</div></div>
                     </div>
                 `;
                 statsCard.querySelectorAll('[data-details-tip]').forEach((el) => {
@@ -2262,7 +2263,7 @@ export const createGalleryModule = ({
             const body = document.createElement('div');
             body.dataset.momentBody = 'true';
             body.className = 'p-3 flex-1 flex flex-col';
-            body.innerHTML = `<div class="flex justify-between items-start mb-2"><span class="text-xs font-bold text-coffee-500 dark:text-[#78716c] uppercase">${data.uploaderName}</span><div data-moment-header-actions="true" class="flex items-center gap-1"></div></div><p data-moment-message="true" class="text-sm italic text-gray-700 dark:text-gray-300 mb-3 flex-1">"${data.message || ''}"</p><div data-moment-info="true" class="bg-coffee-50 dark:bg-[#1c1917] rounded p-2 text-xs border border-coffee-100 dark:border-[#44403c]"><div class="font-bold text-coffee-800 dark:text-white truncate">${primaryInfo}</div><div class="text-coffee-600 dark:text-[#a8a29e] truncate">${secondaryInfo}</div><div class="mt-1 inline-block px-1.5 py-0.5 bg-white dark:bg-[#292524] rounded border border-coffee-200 dark:border-[#57534e] text-coffee-700 dark:text-[#d6ccc2] font-mono text-[10px]">${cardSnapshot.method}</div></div>`;
+            body.innerHTML = `<div class="flex justify-between items-start mb-2"><span class="text-xs font-bold text-coffee-500 dark:text-[#78716c] uppercase">${escapeHtml(data.uploaderName)}</span><div data-moment-header-actions="true" class="flex items-center gap-1"></div></div><p data-moment-message="true" class="text-sm italic text-gray-700 dark:text-gray-300 mb-3 flex-1">"${escapeHtml(data.message || '')}"</p><div data-moment-info="true" class="bg-coffee-50 dark:bg-[#1c1917] rounded p-2 text-xs border border-coffee-100 dark:border-[#44403c]"><div class="font-bold text-coffee-800 dark:text-white truncate">${escapeHtml(primaryInfo)}</div><div class="text-coffee-600 dark:text-[#a8a29e] truncate">${escapeHtml(secondaryInfo)}</div><div class="mt-1 inline-block px-1.5 py-0.5 bg-white dark:bg-[#292524] rounded border border-coffee-200 dark:border-[#57534e] text-coffee-700 dark:text-[#d6ccc2] font-mono text-[10px]">${escapeHtml(cardSnapshot.method)}</div></div>`;
             const recipeSnapshot = data?.recipeSnapshot;
             if (recipeSnapshot?.name) {
                 const recipeRow = document.createElement('div');
@@ -2415,7 +2416,7 @@ export const createGalleryModule = ({
                 const isMineTab = getCurrentGalleryMode() === 'mine';
                 const canLike = !isMineTab && likesModule.canLikeMoment(data);
                 likeControl.innerHTML = displayEmoji
-                    ? `<span class="text-base leading-none">${displayEmoji}</span><span>${count}</span><i class="fa-solid fa-plus text-[9px] opacity-70"></i>`
+                    ? `<span class="text-base leading-none">${escapeHtml(displayEmoji)}</span><span>${count}</span><i class="fa-solid fa-plus text-[9px] opacity-70"></i>`
                     : `<i class="fa-regular fa-heart text-[12px]"></i><span>${count}</span><i class="fa-solid fa-plus text-[9px] opacity-70"></i>`;
                 likeControl.disabled = !canLike;
                 likeControl.classList.toggle('cursor-pointer', canLike);

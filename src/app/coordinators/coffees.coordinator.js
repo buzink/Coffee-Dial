@@ -1,3 +1,4 @@
+import { openWebUrl } from '../../core/safe-html.js';
 import { createCoffeeTypeCardModule } from '../../features/coffees/coffee-type-card.js';
 import { createCoffeeTypesTableModule } from '../../features/coffees/coffee-types-table.js';
 import { createCoffeesRepoModule } from '../../features/coffees/coffees.repo.js';
@@ -149,7 +150,7 @@ export const createCoffeesCoordinator = ({
         const type = getCoffeeTypes().find((ct) => ct.id === typeId);
         const url = type?.webshopUrl || type?.shopUrl;
         if (!url) return;
-        window.open(url, '_blank', 'noopener,noreferrer');
+        openWebUrl(url);
     };
 
     const openNewBagForCoffeeType = async () => {

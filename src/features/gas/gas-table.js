@@ -1,3 +1,4 @@
+import { escapeHtml, escapeActionArg } from '../../core/safe-html.js';
 import { bindRowOpen } from '../../core/row-open.js';
 import {
     createDefaultGasFilters,
@@ -30,13 +31,6 @@ export const createGasTableModule = ({
     let hasBoundResponsiveTableListener = false;
     let lastCompactMobileMode = null;
     let resizeRafId = null;
-    const escapeHtml = (value) =>
-        String(value ?? '')
-            .replaceAll('&', '&amp;')
-            .replaceAll('<', '&lt;')
-            .replaceAll('>', '&gt;')
-            .replaceAll('"', '&quot;')
-            .replaceAll("'", '&#39;');
     const normalizeSortChain = (currentSort) => {
         if (Array.isArray(currentSort)) {
             return currentSort
@@ -111,7 +105,7 @@ export const createGasTableModule = ({
     const buildGasPhotoHtml = (item) => {
         const imageUrl = item?.imageUrl || item?.imageURL || '';
         if (imageUrl) {
-            return `<img src="${imageUrl}" alt="Gear image" class="w-12 h-12 rounded-lg object-cover border border-coffee-200 dark:border-[#44403c]" loading="lazy">`;
+            return `<img src="${escapeHtml(imageUrl)}" alt="Gear image" class="w-12 h-12 rounded-lg object-cover border border-coffee-200 dark:border-[#44403c]" loading="lazy">`;
         }
         return '<div class="w-12 h-12 rounded-lg bg-coffee-100 dark:bg-[#34302e] border border-coffee-200 dark:border-[#44403c] flex items-center justify-center text-coffee-400 dark:text-[#78716c]"><i class="fa-solid fa-screwdriver-wrench text-sm"></i></div>';
     };
@@ -212,7 +206,7 @@ export const createGasTableModule = ({
         categories.forEach((cat) => {
             const isActive = filters[cat.key] !== null;
             const activeClass = isActive ? 'bg-coffee-100 dark:bg-[#34302e] font-semibold' : '';
-            html += `<button data-action-click="openGasQuickFilterValues(event, '${cat.key}', '${cat.label}')" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#44403c] text-coffee-700 dark:text-[#d6ccc2] flex items-center justify-between ${activeClass}">
+            html += `<button data-action-click="openGasQuickFilterValues(event, '${escapeActionArg(cat.key)}', '${escapeActionArg(cat.label)}')" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#44403c] text-coffee-700 dark:text-[#d6ccc2] flex items-center justify-between ${activeClass}">
                 <span>${cat.label}</span>
                 ${isActive ? '<i class="fa-solid fa-check text-coffee-600 dark:text-[#a8a29e] text-xs"></i>' : '<i class="fa-solid fa-chevron-right text-coffee-300 dark:text-[#57534e] text-xs"></i>'}
             </button>`;
@@ -329,18 +323,18 @@ export const createGasTableModule = ({
         const values = selectGasQuickFilterValues({ key, gasItems: getGasItems() });
 
         let html = `<div class="px-3 py-2 text-xs font-bold text-coffee-400 dark:text-[#78716c] uppercase border-b border-coffee-100 dark:border-[#44403c] flex items-center justify-between">
-            <span>${label}</span>
+            <span>${escapeHtml(label)}</span>
             <button data-action-click="toggleGasQuickFilter(event)" class="w-11 h-11 flex items-center justify-center text-coffee-400 hover:text-coffee-600 dark:hover:text-white">
                 <i class="fa-solid fa-arrow-left"></i>
             </button>
         </div>`;
 
-        html += `<button data-action-click="applyGasFilterFromQuick('${key}', null)" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#44403c] font-bold text-coffee-700 dark:text-[#d6ccc2]">All</button>`;
+        html += `<button data-action-click="applyGasFilterFromQuick('${escapeActionArg(key)}', null)" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#44403c] font-bold text-coffee-700 dark:text-[#d6ccc2]">All</button>`;
 
         values.forEach((entry) => {
             const isActive = filters[key] === entry.value;
             const activeClass = isActive ? 'bg-coffee-100 dark:bg-[#34302e]' : '';
-            html += `<button data-action-click="applyGasFilterFromQuick('${key}', '${entry.value}')" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#44403c] text-coffee-600 dark:text-[#a8a29e] ${activeClass}">${entry.label}</button>`;
+            html += `<button data-action-click="applyGasFilterFromQuick('${escapeActionArg(key)}', '${escapeActionArg(entry.value)}')" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#44403c] text-coffee-600 dark:text-[#a8a29e] ${activeClass}">${escapeHtml(entry.label)}</button>`;
         });
 
         valuesDropdown.innerHTML = html;
@@ -388,13 +382,13 @@ export const createGasTableModule = ({
 
         if (status) {
             const label = status === 'archived' ? 'Archived' : 'Active';
-            list.innerHTML += `<div class="flex items-center gap-2 bg-coffee-700 dark:bg-[#57534e] text-white text-xs px-3 py-1 rounded-full shadow-sm"><span>State:</span><b>${label}</b><button data-action-click="applyGasFilterFromQuick('archived', null)" aria-label="Remove filter" title="Remove filter" class="ml-1 hover:text-red-200">x</button></div>`;
+            list.innerHTML += `<div class="flex items-center gap-2 bg-coffee-700 dark:bg-[#57534e] text-white text-xs px-3 py-1 rounded-full shadow-sm"><span>State:</span><b>${escapeHtml(label)}</b><button data-action-click="applyGasFilterFromQuick('archived', null)" aria-label="Remove filter" title="Remove filter" class="ml-1 hover:text-red-200">x</button></div>`;
         }
         if (type) {
-            list.innerHTML += `<div class="flex items-center gap-2 bg-coffee-700 dark:bg-[#57534e] text-white text-xs px-3 py-1 rounded-full shadow-sm"><span>Type:</span><b>${type}</b><button data-action-click="applyGasFilterFromQuick('type', null)" aria-label="Remove filter" title="Remove filter" class="ml-1 hover:text-red-200">x</button></div>`;
+            list.innerHTML += `<div class="flex items-center gap-2 bg-coffee-700 dark:bg-[#57534e] text-white text-xs px-3 py-1 rounded-full shadow-sm"><span>Type:</span><b>${escapeHtml(type)}</b><button data-action-click="applyGasFilterFromQuick('type', null)" aria-label="Remove filter" title="Remove filter" class="ml-1 hover:text-red-200">x</button></div>`;
         }
         if (method) {
-            list.innerHTML += `<div class="flex items-center gap-2 bg-coffee-700 dark:bg-[#57534e] text-white text-xs px-3 py-1 rounded-full shadow-sm"><span>Method:</span><b>${method}</b><button data-action-click="applyGasFilterFromQuick('method', null)" aria-label="Remove filter" title="Remove filter" class="ml-1 hover:text-red-200">x</button></div>`;
+            list.innerHTML += `<div class="flex items-center gap-2 bg-coffee-700 dark:bg-[#57534e] text-white text-xs px-3 py-1 rounded-full shadow-sm"><span>Method:</span><b>${escapeHtml(method)}</b><button data-action-click="applyGasFilterFromQuick('method', null)" aria-label="Remove filter" title="Remove filter" class="ml-1 hover:text-red-200">x</button></div>`;
         }
         container.classList.remove('hidden');
     };
@@ -530,19 +524,19 @@ export const createGasTableModule = ({
             const archiveLabel = item.archived ? 'Unarchive' : 'Archive';
             const actionsHtml = `
                 <div class="relative inline-block">
-                    <button data-action-click="gasToggleActionMenu('${menuId}', event)" class="p-1.5 text-coffee-500 hover:text-coffee-800 dark:text-[#a8a29e] dark:hover:text-white transition-colors rounded-full hover:bg-coffee-50 dark:hover:bg-[#34302e]">
+                    <button data-action-click="gasToggleActionMenu('${escapeActionArg(menuId)}', event)" class="p-1.5 text-coffee-500 hover:text-coffee-800 dark:text-[#a8a29e] dark:hover:text-white transition-colors rounded-full hover:bg-coffee-50 dark:hover:bg-[#34302e]">
                         <i class="fa-solid fa-ellipsis-vertical text-lg"></i>
                     </button>
-                    <div id="${menuId}" class="action-menu hidden absolute right-0 mt-1 w-48 bg-white dark:bg-[#292524] rounded-lg shadow-xl border border-coffee-200 dark:border-[#57534e] z-[70] overflow-hidden">
-                        <button data-action-click="openGasCard('${item.id}', event);" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-700 dark:text-[#d6ccc2] flex items-center gap-3">
+                    <div id="${escapeHtml(menuId)}" class="action-menu hidden absolute right-0 mt-1 w-48 bg-white dark:bg-[#292524] rounded-lg shadow-xl border border-coffee-200 dark:border-[#57534e] z-[70] overflow-hidden">
+                        <button data-action-click="openGasCard('${escapeActionArg(item.id)}', event);" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-700 dark:text-[#d6ccc2] flex items-center gap-3">
                             <i class="fa-solid fa-id-card text-indigo-500 w-4"></i> View card
                         </button>
-                        ${isMine ? `<button data-action-click="openGasFromTableEdit('${item.id}');" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-700 dark:text-[#d6ccc2] flex items-center gap-3"><i class="fa-solid fa-pen-to-square text-blue-500 w-4"></i> Edit</button>` : ''}
-                        ${isMine ? `<button data-action-click="showBrewsForGear('${item.id}');" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-700 dark:text-[#d6ccc2] flex items-center gap-3"><i class="fa-solid fa-mug-hot text-indigo-600 w-4"></i> Go to brews</button>` : ''}
-                        ${isMine ? `<button data-action-click="openGasBulkAddFromTable('${item.id}');" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-700 dark:text-[#d6ccc2] flex items-center gap-3"><i class="fa-solid fa-layer-group text-teal-600 w-4"></i> Bulk add to</button>` : ''}
-                        ${isMine ? `<button data-action-click="openGasMergeFromTable('${item.id}');" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-700 dark:text-[#d6ccc2] flex items-center gap-3"><i class="fa-solid fa-code-merge text-purple-500 w-4"></i> Merge</button>` : ''}
-                        ${isMine ? `<button data-action-click="toggleGasArchiveFromTable('${item.id}');" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-700 dark:text-[#d6ccc2] flex items-center gap-3"><i class="fa-solid fa-box-archive text-amber-600 w-4"></i> ${archiveLabel}</button>` : ''}
-                        ${isMine ? `<hr class="border-coffee-100 dark:border-[#44403c]"><button data-action-click="deleteGasFromTable('${item.id}');" class="w-full text-left px-4 py-2 text-sm hover:bg-red-50 dark:hover:bg-red-900/20 text-red-600 dark:text-red-400 flex items-center gap-3"><i class="fa-solid fa-trash w-4"></i> Delete</button>` : ''}
+                        ${isMine ? `<button data-action-click="openGasFromTableEdit('${escapeActionArg(item.id)}');" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-700 dark:text-[#d6ccc2] flex items-center gap-3"><i class="fa-solid fa-pen-to-square text-blue-500 w-4"></i> Edit</button>` : ''}
+                        ${isMine ? `<button data-action-click="showBrewsForGear('${escapeActionArg(item.id)}');" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-700 dark:text-[#d6ccc2] flex items-center gap-3"><i class="fa-solid fa-mug-hot text-indigo-600 w-4"></i> Go to brews</button>` : ''}
+                        ${isMine ? `<button data-action-click="openGasBulkAddFromTable('${escapeActionArg(item.id)}');" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-700 dark:text-[#d6ccc2] flex items-center gap-3"><i class="fa-solid fa-layer-group text-teal-600 w-4"></i> Bulk add to</button>` : ''}
+                        ${isMine ? `<button data-action-click="openGasMergeFromTable('${escapeActionArg(item.id)}');" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-700 dark:text-[#d6ccc2] flex items-center gap-3"><i class="fa-solid fa-code-merge text-purple-500 w-4"></i> Merge</button>` : ''}
+                        ${isMine ? `<button data-action-click="toggleGasArchiveFromTable('${escapeActionArg(item.id)}');" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-700 dark:text-[#d6ccc2] flex items-center gap-3"><i class="fa-solid fa-box-archive text-amber-600 w-4"></i> ${archiveLabel}</button>` : ''}
+                        ${isMine ? `<hr class="border-coffee-100 dark:border-[#44403c]"><button data-action-click="deleteGasFromTable('${escapeActionArg(item.id)}');" class="w-full text-left px-4 py-2 text-sm hover:bg-red-50 dark:hover:bg-red-900/20 text-red-600 dark:text-red-400 flex items-center gap-3"><i class="fa-solid fa-trash w-4"></i> Delete</button>` : ''}
                     </div>
                 </div>
             `;
@@ -561,7 +555,7 @@ export const createGasTableModule = ({
                                     <div class="flex-shrink-0">${buildGasPhotoHtml(item)}</div>
                                     <div class="min-w-0 flex-1">
                                         <div class="mobile-row-title text-sm font-semibold text-coffee-900 dark:text-white">${escapeHtml((item.name || '').toString().trim() || '-')}</div>
-                                        <div class="text-xs text-coffee-600 dark:text-[#a8a29e] truncate">${typeLabel}</div>
+                                        <div class="text-xs text-coffee-600 dark:text-[#a8a29e] truncate">${escapeHtml(typeLabel)}</div>
                                     </div>
                                     <div class="ml-auto flex-shrink-0 self-start pl-1">
                                         <div data-action-click="event.stopPropagation()" class="relative z-20 flex items-center gap-2">
@@ -571,7 +565,7 @@ export const createGasTableModule = ({
                                 </div>
                                 <div class="mt-2 flex items-end justify-between gap-2">
                                     <div class="mobile-row-labels flex items-center gap-1 min-w-0">
-                                        ${methodsHeaderLabel && methodsHeaderLabel !== '-' ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-coffee-100 dark:bg-[#34302e] text-[10px] text-coffee-700 dark:text-[#d6ccc2]">${methodsHeaderLabel}</span>` : ''}
+                                        ${methodsHeaderLabel && methodsHeaderLabel !== '-' ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-coffee-100 dark:bg-[#34302e] text-[10px] text-coffee-700 dark:text-[#d6ccc2]">${escapeHtml(methodsHeaderLabel)}</span>` : ''}
                                     </div>
                                     <div class="text-[10px] leading-tight text-right text-coffee-500 dark:text-[#a8a29e] font-mono whitespace-nowrap">${purchasedDateLabel}</div>
                                 </div>
@@ -597,9 +591,9 @@ export const createGasTableModule = ({
             row.className = 'bg-white dark:bg-[#292524] border-b border-coffee-100 dark:border-[#44403c] last:border-b-0';
             bindRowOpen(row, (event) => dispatchCommand('gas.openCard', { id: item.id, event }));
             row.innerHTML = `
-                <td class="px-4 py-3 font-semibold">${item.name || '-'}</td>
-                <td class="px-4 py-3">${normalizeGasType(item.type)}</td>
-                <td class="px-4 py-3 text-xs">${getGasMethodsLabel(item.methods)}</td>
+                <td class="px-4 py-3 font-semibold">${escapeHtml(item.name || '-')}</td>
+                <td class="px-4 py-3">${escapeHtml(normalizeGasType(item.type))}</td>
+                <td class="px-4 py-3 text-xs">${escapeHtml(getGasMethodsLabel(item.methods))}</td>
                 <td class="px-4 py-3 text-center font-mono font-bold text-coffee-700 dark:text-[#d6ccc2]">${brewsCount}</td>
                 <td class="px-4 py-3 text-center text-xs font-mono text-coffee-500">${purchasedDateLabel}</td>
                 <td class="px-4 py-3 text-center">${actionsHtml}</td>

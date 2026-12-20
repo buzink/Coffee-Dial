@@ -1,3 +1,4 @@
+import { escapeHtml } from '../../core/safe-html.js';
 import { formatCoffeeCellHtml, formatCoffeeLabel } from '../../core/coffee-display.js';
 import { brewHasGraph, hasInlineBrewGraph } from '../../core/brew-graphs.js';
 export const createBrewsVmModule = () => {
@@ -104,10 +105,10 @@ export const createBrewsVmModule = () => {
             : '-';
         const recipeColHtml =
             `<div class="whitespace-nowrap text-xs">` +
-            `<span class="font-semibold text-coffee-700 dark:text-[#a8a29e]">${brew.weight || '-'}g</span>` +
+            `<span class="font-semibold text-coffee-700 dark:text-[#a8a29e]">${escapeHtml(brew.weight || '-')}g</span>` +
             `<span class="text-coffee-300 dark:text-[#57534e] mx-0.5">•</span>` +
             `<span class="font-bold text-coffee-900 dark:text-white">${outWeight === '-' ? '-' : `${outWeight}g`}</span>` +
-            `<span class="text-coffee-400 dark:text-[#78716c] ml-0.5">(1:${brew.ratio || '-'})</span>` +
+            `<span class="text-coffee-400 dark:text-[#78716c] ml-0.5">(1:${escapeHtml(brew.ratio || '-')})</span>` +
             `</div>`;
         return {
             displayRoaster: typeDisplay.roaster,
@@ -134,15 +135,15 @@ export const createBrewsVmModule = () => {
             const display = { ...typeDisplay, roaster: rowDisplay.displayRoaster };
             rowHtml += `<td class="px-3 py-1 font-medium text-coffee-900 dark:text-white">${formatCoffeeCellHtml(display)}</td>`;
         }
-        if (columnPreferences.method !== false) rowHtml += `<td class="px-3 py-1 text-sm">${brew.method || '-'}</td>`;
-        if (columnPreferences.grinder !== false) rowHtml += `<td class="px-3 py-1 text-sm">${grinderName || '-'}</td>`;
-        if (columnPreferences.grind !== false) rowHtml += `<td class="px-3 py-1 font-mono text-coffee-700 dark:text-[#d6ccc2]">${brew.grind || '-'}</td>`;
+        if (columnPreferences.method !== false) rowHtml += `<td class="px-3 py-1 text-sm">${escapeHtml(brew.method || '-')}</td>`;
+        if (columnPreferences.grinder !== false) rowHtml += `<td class="px-3 py-1 text-sm">${escapeHtml(grinderName || '-')}</td>`;
+        if (columnPreferences.grind !== false) rowHtml += `<td class="px-3 py-1 font-mono text-coffee-700 dark:text-[#d6ccc2]">${escapeHtml(brew.grind || '-')}</td>`;
         if (columnPreferences.recipe !== false) rowHtml += `<td class="px-3 py-1">${rowDisplay.recipeColHtml}</td>`;
-        if (columnPreferences.time !== false) rowHtml += `<td class="px-3 py-1 text-right">${timeText}</td>`;
+        if (columnPreferences.time !== false) rowHtml += `<td class="px-3 py-1 text-right">${escapeHtml(timeText)}</td>`;
         if (columnPreferences.temp !== false) rowHtml += `<td class="px-3 py-1 text-center">${tempBadgeHtml}</td>`;
-        if (columnPreferences.drink !== false) rowHtml += `<td class="px-3 py-1 text-sm font-medium">${brew.drink || '-'}</td>`;
-        if (columnPreferences.notes !== false) rowHtml += `<td class="px-3 py-1 text-sm max-w-xs truncate" title="${brew.notes}">${brew.notes || '-'}</td>`;
-        if (columnPreferences.improve !== false) rowHtml += `<td class="px-3 py-1 text-sm italic text-red-400 dark:text-red-400/80 max-w-xs truncate" title="${brew.improve || ''}">${brew.improve || '-'}</td>`;
+        if (columnPreferences.drink !== false) rowHtml += `<td class="px-3 py-1 text-sm font-medium">${escapeHtml(brew.drink || '-')}</td>`;
+        if (columnPreferences.notes !== false) rowHtml += `<td class="px-3 py-1 text-sm max-w-xs truncate" title="${escapeHtml(brew.notes)}">${escapeHtml(brew.notes || '-')}</td>`;
+        if (columnPreferences.improve !== false) rowHtml += `<td class="px-3 py-1 text-sm italic text-red-400 dark:text-red-400/80 max-w-xs truncate" title="${escapeHtml(brew.improve || '')}">${escapeHtml(brew.improve || '-')}</td>`;
         if (columnPreferences.rating !== false) rowHtml += `<td class="px-3 py-1 whitespace-nowrap">${ratingHtml}</td>`;
         if (columnPreferences.date !== false) {
             rowHtml += `<td class="px-3 py-1 text-xs font-mono text-coffee-500"><div class="leading-tight"><div class="text-[11px]">${rowDisplay.displayTime}</div><div>${rowDisplay.displayDate}</div></div></td>`;

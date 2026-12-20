@@ -1,3 +1,4 @@
+import { escapeHtml } from '../../core/safe-html.js';
 import { encodeBrewGraphDoc, splitBrewGraph } from '../../core/brew-graphs.js';
 import { BREW_DUPLICATE_FIELDS, getBrewGrinderName, isGrinderGear, withoutFields } from '../../core/brew-fields.js';
 
@@ -95,16 +96,16 @@ export const createImportExportModule = ({
             return `
                 <tr class="border-t border-coffee-100 dark:border-[#44403c]">
                     <td class="px-2 py-2 whitespace-nowrap">${date}</td>
-                    <td class="px-2 py-2">${brew.method || ''}</td>
-                    <td class="px-2 py-2">${brew.coffeeType?.farmer || brew.farmer || ''}</td>
-                    <td class="px-2 py-2">${brew.grinder || ''}</td>
-                    <td class="px-2 py-2 text-right">${grind}</td>
-                    <td class="px-2 py-2 text-right">${weight}</td>
-                    <td class="px-2 py-2 text-right">${ratio}</td>
-                    <td class="px-2 py-2 text-right">${time}</td>
-                    <td class="px-2 py-2 text-right">${temp}</td>
-                    <td class="px-2 py-2">${brew.drink || ''}</td>
-                    <td class="px-2 py-2 text-right">${rating}</td>
+                    <td class="px-2 py-2">${escapeHtml(brew.method || '')}</td>
+                    <td class="px-2 py-2">${escapeHtml(brew.coffeeType?.farmer || brew.farmer || '')}</td>
+                    <td class="px-2 py-2">${escapeHtml(brew.grinder || '')}</td>
+                    <td class="px-2 py-2 text-right">${escapeHtml(grind)}</td>
+                    <td class="px-2 py-2 text-right">${escapeHtml(weight)}</td>
+                    <td class="px-2 py-2 text-right">${escapeHtml(ratio)}</td>
+                    <td class="px-2 py-2 text-right">${escapeHtml(time)}</td>
+                    <td class="px-2 py-2 text-right">${escapeHtml(temp)}</td>
+                    <td class="px-2 py-2">${escapeHtml(brew.drink || '')}</td>
+                    <td class="px-2 py-2 text-right">${escapeHtml(rating)}</td>
                 </tr>
             `;
         }).join('');

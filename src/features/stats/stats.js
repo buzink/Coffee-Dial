@@ -1,3 +1,4 @@
+import { escapeHtml } from '../../core/safe-html.js';
 import { createCoffeeDisplayModule, formatCoffeeWithRoaster } from '../../core/coffee-display.js';
 import { getBrewGrinderName } from '../../core/brew-fields.js';
 import { renderOriginsMap } from './stats-origins-map.js';
@@ -548,7 +549,7 @@ export const createStatsModule = ({
         lbBody.innerHTML = leaderboardData.length ? '' : "<tr><td colspan='3' class='text-center py-4 italic text-coffee-400'>No data.</td></tr>";
         leaderboardData.forEach((item) => {
             const tr = document.createElement('tr');
-            tr.innerHTML = `<td class="px-4 py-3 font-bold">${item.label}</td><td class="px-4 py-3">${item.origin}</td><td class="px-4 py-3 text-center"><span class="px-2 py-1 rounded bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 font-bold">${item.avg} ★</span></td>`;
+            tr.innerHTML = `<td class="px-4 py-3 font-bold">${escapeHtml(item.label)}</td><td class="px-4 py-3">${escapeHtml(item.origin)}</td><td class="px-4 py-3 text-center"><span class="px-2 py-1 rounded bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 font-bold">${escapeHtml(item.avg)} ★</span></td>`;
             lbBody.appendChild(tr);
         });
 
@@ -567,7 +568,7 @@ export const createStatsModule = ({
             const kg = (item.total / 1000).toFixed(2);
             const row = document.createElement('div');
             row.className = 'flex items-center justify-between bg-coffee-50 dark:bg-[#1c1917] p-2 rounded border border-coffee-100 dark:border-[#44403c]';
-            row.innerHTML = `<span class="text-sm font-semibold text-coffee-800 dark:text-white truncate pr-2">${item.name}</span><span class="text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300 px-2 py-1 rounded-full whitespace-nowrap">${kg} kg</span>`;
+            row.innerHTML = `<span class="text-sm font-semibold text-coffee-800 dark:text-white truncate pr-2">${escapeHtml(item.name)}</span><span class="text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300 px-2 py-1 rounded-full whitespace-nowrap">${kg} kg</span>`;
             grinderEl.appendChild(row);
         });
     };

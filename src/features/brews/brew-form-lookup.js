@@ -1,3 +1,4 @@
+import { escapeHtml } from '../../core/safe-html.js';
 import { buildBagOptionsHtml } from './bag-options.js';
 import { formatOriginLabel } from '../../core/origin-regions.js';
 import { isGrinderGear } from '../../core/brew-fields.js';
@@ -160,7 +161,7 @@ export const createBrewFormLookupModule = ({
 
         const populate = (id, values) => {
             const list = document.getElementById(id);
-            if (list) list.innerHTML = values.map((v) => `<option value="${v}"></option>`).join('');
+            if (list) list.innerHTML = values.map((v) => `<option value="${escapeHtml(v)}"></option>`).join('');
         };
 
         populate('roasterList', uniqueRoasters);

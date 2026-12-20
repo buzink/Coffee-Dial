@@ -1,3 +1,4 @@
+import { escapeHtml, escapeActionArg } from '../../core/safe-html.js';
 import { bindRowOpen } from '../../core/row-open.js';
 import { formatCoffeeLabel } from '../../core/coffee-display.js';
 import { createCoffeesVmModule } from './coffees.vm.js';
@@ -31,13 +32,6 @@ export const createCoffeeTypesTableModule = ({
     let resizeRafId = null;
     let quickFilterActiveTab = 'sort';
     let coffeeTypesSortChain = null;
-    const escapeHtml = (value) =>
-        String(value ?? '')
-            .replaceAll('&', '&amp;')
-            .replaceAll('<', '&lt;')
-            .replaceAll('>', '&gt;')
-            .replaceAll('"', '&quot;')
-            .replaceAll("'", '&#39;');
     const normalizeSortChain = (currentSort) => {
         if (Array.isArray(currentSort)) {
             return currentSort
@@ -121,38 +115,38 @@ export const createCoffeeTypesTableModule = ({
     const buildTypePhotoHtml = (type) => {
         const imageUrl = type?.imageUrl || type?.imageURL || '';
         if (imageUrl) {
-            return `<img src="${imageUrl}" alt="Coffee image" class="w-12 h-12 rounded-lg object-cover border border-coffee-200 dark:border-[#44403c]" loading="lazy">`;
+            return `<img src="${escapeHtml(imageUrl)}" alt="Coffee image" class="w-12 h-12 rounded-lg object-cover border border-coffee-200 dark:border-[#44403c]" loading="lazy">`;
         }
         return '<div class="w-12 h-12 rounded-lg bg-coffee-100 dark:bg-[#34302e] border border-coffee-200 dark:border-[#44403c] flex items-center justify-center text-coffee-400 dark:text-[#78716c]"><i class="fa-solid fa-mug-hot text-sm"></i></div>';
     };
 
     const buildTypeActionsMenuHtml = ({ type, menuId, isMine, buyBtn }) => `
         <div class="relative inline-block">
-            <button data-action-click="coffeesToggleActionMenu('${menuId}', event)" class="p-1.5 text-coffee-500 hover:text-coffee-800 dark:text-[#a8a29e] dark:hover:text-white transition-colors rounded-full hover:bg-coffee-50 dark:hover:bg-[#34302e]">
+            <button data-action-click="coffeesToggleActionMenu('${escapeActionArg(menuId)}', event)" class="p-1.5 text-coffee-500 hover:text-coffee-800 dark:text-[#a8a29e] dark:hover:text-white transition-colors rounded-full hover:bg-coffee-50 dark:hover:bg-[#34302e]">
                 <i class="fa-solid fa-ellipsis-vertical text-lg"></i>
             </button>
-            <div id="${menuId}" class="action-menu hidden absolute right-0 mt-1 w-48 bg-white dark:bg-[#292524] rounded-lg shadow-xl border border-coffee-200 dark:border-[#57534e] z-[70] overflow-hidden">
-                <button data-action-click="openCoffeeTypeCard('${type.id}', event);" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-700 dark:text-[#d6ccc2] flex items-center gap-3">
+            <div id="${escapeHtml(menuId)}" class="action-menu hidden absolute right-0 mt-1 w-48 bg-white dark:bg-[#292524] rounded-lg shadow-xl border border-coffee-200 dark:border-[#57534e] z-[70] overflow-hidden">
+                <button data-action-click="openCoffeeTypeCard('${escapeActionArg(type.id)}', event);" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-700 dark:text-[#d6ccc2] flex items-center gap-3">
                     <i class="fa-solid fa-id-card text-indigo-500 w-4"></i> View card
                 </button>
-                ${isMine ? `<button data-action-click="openCoffeeTypeFromTableEdit('${type.id}');" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-700 dark:text-[#d6ccc2] flex items-center gap-3">
+                ${isMine ? `<button data-action-click="openCoffeeTypeFromTableEdit('${escapeActionArg(type.id)}');" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-700 dark:text-[#d6ccc2] flex items-center gap-3">
                     <i class="fa-solid fa-pen-to-square text-blue-500 w-4"></i> Edit
                 </button>` : ''}
                 ${buyBtn}
-                ${isMine ? `<button data-action-click="openNewBagForCoffeeTypeFromTable('${type.id}');" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-700 dark:text-[#d6ccc2] flex items-center gap-3">
+                ${isMine ? `<button data-action-click="openNewBagForCoffeeTypeFromTable('${escapeActionArg(type.id)}');" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-700 dark:text-[#d6ccc2] flex items-center gap-3">
                     <i class="fa-solid fa-bag-shopping text-sky-600 w-4"></i> Open bag
                 </button>` : ''}
-                <button data-action-click="showBeansForCoffeeTypeFromTable('${type.id}');" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-700 dark:text-[#d6ccc2] flex items-center gap-3">
+                <button data-action-click="showBeansForCoffeeTypeFromTable('${escapeActionArg(type.id)}');" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-700 dark:text-[#d6ccc2] flex items-center gap-3">
                     <i class="fa-solid fa-coffee-bag text-green-600 w-4"></i> Go to bags
                 </button>
-                <button data-action-click="showBrewsForCoffeeTypeFromTable('${type.id}');" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-700 dark:text-[#d6ccc2] flex items-center gap-3">
+                <button data-action-click="showBrewsForCoffeeTypeFromTable('${escapeActionArg(type.id)}');" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-700 dark:text-[#d6ccc2] flex items-center gap-3">
                     <i class="fa-solid fa-mug-hot text-indigo-600 w-4"></i> Go to brews
                 </button>
-                ${isMine ? '' : `<button data-action-click="cloneCoffeeTypeToMine('${type.id}');" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-700 dark:text-[#d6ccc2] flex items-center gap-3">
+                ${isMine ? '' : `<button data-action-click="cloneCoffeeTypeToMine('${escapeActionArg(type.id)}');" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-700 dark:text-[#d6ccc2] flex items-center gap-3">
                     <i class="fa-solid fa-file-import text-green-500 w-4"></i> Clone to my coffees
                 </button>`}
                 ${isMine ? `<hr class="border-coffee-100 dark:border-[#44403c]">
-                <button data-action-click="deleteCoffeeTypeFromTable('${type.id}');" class="w-full text-left px-4 py-2 text-sm hover:bg-red-50 dark:hover:bg-red-900/20 text-red-600 dark:text-red-400 flex items-center gap-3">
+                <button data-action-click="deleteCoffeeTypeFromTable('${escapeActionArg(type.id)}');" class="w-full text-left px-4 py-2 text-sm hover:bg-red-50 dark:hover:bg-red-900/20 text-red-600 dark:text-red-400 flex items-center gap-3">
                     <i class="fa-solid fa-trash w-4"></i> Delete
                 </button>` : ''}
             </div>
@@ -244,7 +238,7 @@ export const createCoffeeTypesTableModule = ({
         filterCategories.forEach((cat) => {
             const isActive = filters[cat.key] !== null;
             const activeClass = isActive ? 'bg-coffee-100 dark:bg-[#34302e] font-semibold' : '';
-            html += `<button data-action-click="openCoffeeTypesQuickFilterValues(event, '${cat.key}', '${cat.label}')" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#44403c] text-coffee-700 dark:text-[#d6ccc2] flex items-center justify-between ${activeClass}">
+            html += `<button data-action-click="openCoffeeTypesQuickFilterValues(event, '${escapeActionArg(cat.key)}', '${escapeActionArg(cat.label)}')" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#44403c] text-coffee-700 dark:text-[#d6ccc2] flex items-center justify-between ${activeClass}">
                 <span>${cat.label}</span>
                 ${isActive ? '<i class="fa-solid fa-check text-coffee-600 dark:text-[#a8a29e] text-xs"></i>' : '<i class="fa-solid fa-chevron-right text-coffee-300 dark:text-[#57534e] text-xs"></i>'}
             </button>`;
@@ -369,18 +363,18 @@ export const createCoffeeTypesTableModule = ({
         } else {
             const filters = getCoffeeTypesFilters();
             let html = `<div class="px-3 py-2 text-xs font-bold text-coffee-400 dark:text-[#78716c] uppercase border-b border-coffee-100 dark:border-[#44403c] flex items-center justify-between">
-                <span>${label}</span>
+                <span>${escapeHtml(label)}</span>
                 <button data-action-click="toggleCoffeeTypesQuickFilter(event)" class="w-11 h-11 flex items-center justify-center text-coffee-400 hover:text-coffee-600 dark:hover:text-white">
                     <i class="fa-solid fa-arrow-left"></i>
                 </button>
             </div>`;
-            html += `<button data-action-click="applyCoffeeTypesFilterFromQuick('${key}', null)" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#44403c] font-bold text-coffee-700 dark:text-[#d6ccc2]">All</button>`;
+            html += `<button data-action-click="applyCoffeeTypesFilterFromQuick('${escapeActionArg(key)}', null)" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#44403c] font-bold text-coffee-700 dark:text-[#d6ccc2]">All</button>`;
             uniqueVals.forEach((val) => {
                 const isActive = filters[key] === val;
                 const activeClass = isActive ? 'bg-coffee-100 dark:bg-[#34302e]' : '';
-                const escapedVal = String(val).replace(/'/g, "\\'");
-                html += `<button data-action-click="applyCoffeeTypesFilterFromQuick('${key}', '${escapedVal}')" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#44403c] text-coffee-600 dark:text-[#a8a29e] ${activeClass}">
-                    ${val}
+                const escapedVal = escapeActionArg(val);
+                html += `<button data-action-click="applyCoffeeTypesFilterFromQuick('${escapeActionArg(key)}', '${escapedVal}')" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#44403c] text-coffee-600 dark:text-[#a8a29e] ${activeClass}">
+                    ${escapeHtml(val)}
                 </button>`;
             });
             valuesDropdown.innerHTML = html;
@@ -436,7 +430,7 @@ export const createCoffeeTypesTableModule = ({
             if (!value) return;
             hasFilters = true;
             const label = labelMap[key] || key.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
-            list.innerHTML += `<div class="flex items-center gap-2 bg-coffee-700 dark:bg-[#57534e] text-white text-xs px-3 py-1 rounded-full shadow-sm"><span>${label}:</span><b>${value}</b><button data-action-click="applyCoffeeTypesFilterFromQuick('${key}', null)" aria-label="Remove filter" title="Remove filter" class="ml-1 hover:text-red-200">x</button></div>`;
+            list.innerHTML += `<div class="flex items-center gap-2 bg-coffee-700 dark:bg-[#57534e] text-white text-xs px-3 py-1 rounded-full shadow-sm"><span>${escapeHtml(label)}:</span><b>${escapeHtml(value)}</b><button data-action-click="applyCoffeeTypesFilterFromQuick('${escapeActionArg(key)}', null)" aria-label="Remove filter" title="Remove filter" class="ml-1 hover:text-red-200">x</button></div>`;
         });
         container.classList.toggle('hidden', !hasFilters);
     };
@@ -601,7 +595,7 @@ export const createCoffeeTypesTableModule = ({
                 : '';
             const menuId = `coffee-types-action-menu-${type.id}`;
             const buyBtn = (type.webshopUrl || type.shopUrl)
-                ? `<button data-action-click="openCoffeeTypeShopUrl('${type.id}', event);" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-700 dark:text-[#d6ccc2] flex items-center gap-3">
+                ? `<button data-action-click="openCoffeeTypeShopUrl('${escapeActionArg(type.id)}', event);" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-700 dark:text-[#d6ccc2] flex items-center gap-3">
                         <i class="fa-solid fa-cart-shopping text-emerald-600 w-4"></i> Buy
                    </button>`
                 : '';
@@ -618,7 +612,7 @@ export const createCoffeeTypesTableModule = ({
                     { label: 'Roast', value: roast }
                 ]
                     .filter((item) => item.value && item.value !== '-')
-                    .map((item) => `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-coffee-100 dark:bg-[#34302e] text-[10px] text-coffee-700 dark:text-[#d6ccc2]">${item.value}</span>`)
+                    .map((item) => `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-coffee-100 dark:bg-[#34302e] text-[10px] text-coffee-700 dark:text-[#d6ccc2]">${escapeHtml(item.value)}</span>`)
                     .join('');
                 row.innerHTML = `
                     <td colspan="99" class="mobile-row-cell relative overflow-visible px-2 py-1.5">
@@ -627,8 +621,8 @@ export const createCoffeeTypesTableModule = ({
                                 <div class="flex items-start gap-2">
                                     <div class="flex-shrink-0">${buildTypePhotoHtml(type)}</div>
                                     <div class="min-w-0 flex-1">
-                                        <div class="mobile-row-title text-sm font-semibold text-coffee-900 dark:text-white">${title}${decaf ? ' <i class="fa-solid fa-moon text-[10px] text-coffee-500 dark:text-[#a8a29e]" title="Decaf"></i>' : ''}</div>
-                                        <div class="text-xs text-coffee-600 dark:text-[#a8a29e] truncate">${roaster || '-'}</div>
+                                        <div class="mobile-row-title text-sm font-semibold text-coffee-900 dark:text-white">${escapeHtml(title)}${decaf ? ' <i class="fa-solid fa-moon text-[10px] text-coffee-500 dark:text-[#a8a29e]" title="Decaf"></i>' : ''}</div>
+                                        <div class="text-xs text-coffee-600 dark:text-[#a8a29e] truncate">${escapeHtml(roaster || '-')}</div>
                                     </div>
                                     <div class="ml-auto flex-shrink-0 self-start pl-1">
                                         <div data-action-click="event.stopPropagation()" class="relative z-20 flex items-center gap-2">
@@ -666,16 +660,16 @@ export const createCoffeeTypesTableModule = ({
             row.className = 'bg-white dark:bg-[#292524] border-b border-coffee-100 dark:border-[#44403c] last:border-b-0';
             bindRowOpen(row, (event) => dispatchCommand('coffees.openCard', { id: type.id, event }));
             row.innerHTML = `
-                <td class="px-4 py-3 text-sm font-medium">${name}</td>
-                <td class="px-4 py-3 text-sm">${farmer}</td>
-                <td class="px-4 py-3 font-semibold">${roaster}</td>
-                <td class="px-4 py-3 text-sm">${origin}</td>
-                <td class="px-4 py-3 text-sm">${originMicroRegion}</td>
-                <td class="px-4 py-3 text-sm">${originMacroRegion}</td>
-                <td class="px-4 py-3 text-sm">${processing}</td>
+                <td class="px-4 py-3 text-sm font-medium">${escapeHtml(name)}</td>
+                <td class="px-4 py-3 text-sm">${escapeHtml(farmer)}</td>
+                <td class="px-4 py-3 font-semibold">${escapeHtml(roaster)}</td>
+                <td class="px-4 py-3 text-sm">${escapeHtml(origin)}</td>
+                <td class="px-4 py-3 text-sm">${escapeHtml(originMicroRegion)}</td>
+                <td class="px-4 py-3 text-sm">${escapeHtml(originMacroRegion)}</td>
+                <td class="px-4 py-3 text-sm">${escapeHtml(processing)}</td>
                 <td class="px-4 py-3 text-center">${decafIcon}</td>
-                <td class="px-4 py-3 text-sm">${variety}</td>
-                <td class="px-4 py-3 text-center text-sm">${roast}</td>
+                <td class="px-4 py-3 text-sm">${escapeHtml(variety)}</td>
+                <td class="px-4 py-3 text-center text-sm">${escapeHtml(roast)}</td>
                 <td class="px-4 py-3 text-center font-mono font-bold text-coffee-700 dark:text-[#d6ccc2]">${brewsCount}</td>
                 <td class="px-4 py-3 text-center font-mono font-bold text-coffee-700 dark:text-[#d6ccc2]">${bagsCount}</td>
                 <td class="px-4 py-3 text-center font-mono font-bold text-coffee-700 dark:text-[#d6ccc2]">${groundKg.toFixed(2)} kg</td>

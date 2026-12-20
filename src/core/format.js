@@ -1,3 +1,4 @@
+import { escapeHtml } from './safe-html.js';
 // Always five stars: the rating in yellow, the rest empty, so the scale is visible.
 export const getStarDisplay = (r, sizeClass = 'text-xs') => {
     const filled = Math.max(0, Math.min(5, Math.round(Number(r) || 0)));
@@ -43,7 +44,7 @@ export const getRoastBadge = (roast) => {
         'Medium-Dark': 'bg-[#d6ccc2] text-[#5e4b41] border-[#c0b4aa] dark:bg-[#57534e]/50 dark:text-gray-200 dark:border-[#57534e]',
         Dark: 'bg-gray-800 text-gray-100 border-gray-700 dark:bg-black dark:text-gray-300 dark:border-gray-800'
     };
-    return `<span class="${map[roast] || 'bg-gray-100 dark:bg-gray-800'} text-xs font-medium px-2 py-0.5 rounded-full border pointer-events-none select-none">${roast}</span>`;
+    return `<span class="${map[roast] || 'bg-gray-100 dark:bg-gray-800'} text-xs font-medium px-2 py-0.5 rounded-full border pointer-events-none select-none">${escapeHtml(roast)}</span>`;
 };
 
 export const formatBeanOpenedDate = (value) => {
