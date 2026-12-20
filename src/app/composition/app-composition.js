@@ -430,6 +430,7 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
             : createBrewsRepo({
                   dataService,
                   stockRepo: createBeansStockRepoModule({ dataService }),
+                  onCommitted: (...args) => onBrewCommitted(...args),
                   onArchive: async (beanId) => {
                       showAutoArchiveToast(beanId);
                       await appCommands?.dispatch?.('pin.autoUnpinClosedBagsIfEnabled', { beanIds: [beanId] });
@@ -806,6 +807,8 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
         const {
             googleLogin,
             googleLogout,
+            refreshBrewArchive,
+            onBrewCommitted,
             initUserData,
             applyLocalHomeSnapshot,
             markOnboardingSeen,
@@ -1178,7 +1181,10 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
             getGasSortDir: () => getGasSortDirState(),
             setGasSortDirState: (value) => setGasSortDirRuntimeState(value),
             getCoffees: () => getCoffeesState(),
-            setCoffeesState: (value) => setCoffeesState(value),
+            setCoffeesState: (value) => {
+                setCoffeesState(value);
+                void refreshBrewArchive(getCurrentUserState()?.uid);
+            },
             openAppConfirm,
             getRefreshBrewGearSelectors: () => refreshBrewGearSelectors,
             openLightbox: (...args) => openLightbox?.(...args),
@@ -1428,6 +1434,7 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
                 importExportModulePromise = (async () => {
                     const { createImportExportModule } = await import('../../features/import-export/import-export.js');
                     return createImportExportModule({
+                        refreshBrewArchive,
                         loadBrewsWithGraphs: (...args) => brewGraphs.loadBrewsWithGraphs(...args),
                         getCurrentUser: () => getCurrentUserState(),
                         getPendingImportBrews: () => getPendingImportBrewsState(),

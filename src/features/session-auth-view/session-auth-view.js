@@ -2,6 +2,7 @@ import {
     DEFAULT_INTEGRATION_PREFERENCES,
     normalizeIntegrationPreferences
 } from '../../core/integration-preferences.js';
+import { RECENT_BREWS, subscribeBrewHistory } from './brew-history.js';
 import { buildHomeSnapshot } from '../../core/home-snapshot.js';
 
 const DEFAULT_NOTIFICATION_PREFERENCES = {
@@ -85,7 +86,7 @@ export const createSessionAuthViewModule = ({
     let pendingLiveListenerHandle = null;
     let currentViewListenerContext = null;
     let latestViewRequestId = 0;
-    const INITIAL_BREWS_LIMIT = 120;
+    let historySubscription = null;
     const INITIAL_PINNED_BREWS_LIMIT = 120;
     let hasCompletedInitialViewBootstrap = false;
 
@@ -96,9 +97,8 @@ export const createSessionAuthViewModule = ({
     let pinnedSeedRequestId = null;
     let homeSnapshotSaveTimer = null;
 
-    // Set once the server has confirmed the full brews collection, i.e. the local Firestore cache
-    // is complete. From then on a page load reads everything from that cache instead of fetching
-    // the latest brews (with their large scale captures) from the server again.
+    // A previous complete read lets us skip the staged bootstrap. The persistent
+    // cache is only a preview. Server-confirmed windows and pages still replace it.
     const fullCacheKey = (uid) => `coffeeDial.fullCache.${db?.app?.options?.projectId || 'default'}.${uid}`;
     const isFullCacheReady = (uid) => {
         try { return localStorage.getItem(fullCacheKey(uid)) === '1'; } catch (_) { return false; }
@@ -177,6 +177,7 @@ export const createSessionAuthViewModule = ({
         const unsubCoffeeTypes = getUnsubscribeCoffeeTypes();
         const unsubGas = getUnsubscribeGas();
         if (unsubData) unsubData();
+        historySubscription = null;
         if (unsubBeans) unsubBeans();
         if (unsubCoffeeTypes) unsubCoffeeTypes();
         if (unsubGas) unsubGas();
@@ -201,47 +202,30 @@ export const createSessionAuthViewModule = ({
     const attachLiveViewListeners = ({ targetUid, isMine, requestId }) => {
         if (requestId !== latestViewRequestId) return;
 
-        let isFirstBrewsSnapshot = true;
-        const brewsRef = collection(db, 'users', targetUid, 'coffees');
-        setUnsubscribeData(
-            onSnapshot(
-                brewsRef,
-                // Metadata changes tell us when the server has confirmed the cached result.
-                { includeMetadataChanges: true },
-                (snapshot) => {
-                    if (requestId !== latestViewRequestId) return;
-                    if (!snapshot.metadata.fromCache && isMine) markFullCacheReady(targetUid);
-                    if (!snapshot.metadata.fromCache || isFullCacheReady(targetUid)) live.brewsComplete = true;
-                    if (!isFirstBrewsSnapshot && snapshot.docChanges().length === 0) {
-                        // Metadata-only event: nothing to draw, but the data may now count as complete.
-                        scheduleHomeSnapshotSave({ isMine, requestId });
-                        return;
-                    }
-                    if (isFirstBrewsSnapshot) {
-                        const navStart = performance.timing?.navigationStart || performance.timeOrigin || 0;
-                        console.log(`[PERF-ABSOLUTE] All brews from live listener (${snapshot.size}, fromCache=${snapshot.metadata.fromCache}): ${Date.now() - navStart}ms from navigation start`);
-                    }
-                    isFirstBrewsSnapshot = false;
-                    const nextCoffees = [];
-                    snapshot.forEach((docSnap) => nextCoffees.push({ id: docSnap.id, ...docSnap.data() }));
-                    if (!getCurrentSort().key) {
-                        nextCoffees.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-                    }
-                    setCoffees(nextCoffees);
-                    renderPinnedTiles();
-                    renderTable();
-                    updateAutocompleteLists();
-                    setHasLoadedBrews(true);
-                    scheduleHomeSnapshotSave({ isMine, requestId });
-                },
-                (error) => {
-                    console.error(error);
-                    if (error.code === 'permission-denied') {
-                        handleViewPermissionDenied();
-                    }
-                }
-            )
-        );
+        historySubscription = subscribeBrewHistory({
+            uid: targetUid,
+            dataService,
+            publish: (coffees, complete) => {
+                if (requestId !== latestViewRequestId) return;
+                live.brewsComplete = complete;
+                if (complete && isMine && !isFullCacheReady(targetUid)) markFullCacheReady(targetUid);
+                setCoffees(coffees);
+                renderPinnedTiles();
+                renderTable();
+                updateAutocompleteLists();
+                setHasLoadedBrews(true);
+                if (complete) scheduleHomeSnapshotSave({ isMine, requestId });
+                if (live.beans && !getModal('beansPage')?.classList.contains('hidden')) renderBeansTable();
+                if (live.coffeeTypes && !getModal('coffeeTypesPage')?.classList.contains('hidden')) renderCoffeeTypesTable();
+                if (live.gasItems && !getModal('gasPage')?.classList.contains('hidden')) renderGasTable();
+            },
+            onError: (error) => {
+                if (requestId !== latestViewRequestId) return;
+                console.error('Error loading brew history:', error);
+                if (error.code === 'permission-denied' && !isMine) handleViewPermissionDenied();
+            }
+        });
+        setUnsubscribeData(historySubscription.close);
 
         const beansRef = collection(db, 'users', targetUid, 'beans');
         setUnsubscribeBeans(
@@ -602,7 +586,7 @@ export const createSessionAuthViewModule = ({
                 const brewsInitialQ = query(
                     collection(db, 'users', targetUid, 'coffees'),
                     orderBy('createdAt', 'desc'),
-                    limit(INITIAL_BREWS_LIMIT)
+                    limit(RECENT_BREWS)
                 );
                 const activeBeansInitialQ = query(
                     collection(db, 'users', targetUid, 'beans'),
@@ -956,6 +940,8 @@ export const createSessionAuthViewModule = ({
         googleLogin,
         googleLogout,
         initUserData,
+        refreshBrewArchive: uid => historySubscription?.refreshArchive(uid),
+        onBrewCommitted: (...args) => historySubscription?.committed(...args),
         applyLocalHomeSnapshot,
         markOnboardingSeen,
         changeView,

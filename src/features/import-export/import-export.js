@@ -9,6 +9,7 @@ const cleanText = (value) => {
 const keyOf = (value) => cleanText(value).toLowerCase();
 
 export const createImportExportModule = ({
+    refreshBrewArchive,
     loadBrewsWithGraphs = null,
     getCurrentUser,
     getPendingImportBrews,
@@ -304,12 +305,14 @@ export const createImportExportModule = ({
                 const ref = doc(col);
                 // An imported flag is only trusted when the captures come with it.
                 delete brew.hasGraph;
+                if (!brew.createdAt) brew.createdAt = new Date().toISOString();
                 batch.set(ref, graph ? { ...brew, hasGraph: true } : brew);
                 if (graph) batch.set(doc(db, 'users', user.uid, 'brewGraphs', ref.id), encodeBrewGraphDoc(graph));
                 batchWrites += writes;
                 batchChars += graphChars;
             }
             await flush();
+            void refreshBrewArchive?.(user.uid);
 
             resetImportState();
             closeImportExportModal();

@@ -128,8 +128,13 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(fetch(event.request));
 });
 
+const STATIC_MODULES = [
+    './src/core/safe-html.js',
+    './src/features/session-auth-view/brew-history.js'
+];
+
 self.addEventListener('install', (event) => {
-    event.waitUntil(logDiagnostics('install', { scope: self.registration?.scope || '' }));
+    event.waitUntil(caches.open(STATIC_ASSET_CACHE).then((cache) => cache.addAll(STATIC_MODULES)));
 });
 
 self.addEventListener('activate', (event) => {
