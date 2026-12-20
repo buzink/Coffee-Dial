@@ -52,7 +52,16 @@ test('atomic brew, graph and bag updates on independent clients', async (t) => {
         second.updateCoffee(id, { weight: 19 })
     ]);
     assert.equal((await read('beans', other)).beansLeft, 131);
+    const edit = { expectedUpdatedAt: null, newGear: { id: first.reserveId('gear'), data: { name: 'Mill' } } };
+    assert.equal((await first.readBrew(id)).weight, 19);
+    await first.updateCoffee(id, { weight: 20, updatedAt: 'revision-a' }, edit);
+    await first.updateCoffee(id, { weight: 20, updatedAt: 'revision-a' }, edit);
+    assert.equal((await read('gear', edit.newGear.id)).name, 'Mill');
+    assert.equal((await read('beans', other)).beansLeft, 130);
+    await assert.rejects(second.updateCoffee(id, { weight: 25, updatedAt: 'revision-b' }, edit), /changed elsewhere/);
+    assert.equal((await first.readBrew(id)).weight, 20);
     await first.deleteCoffee(id);
+    assert.equal(await first.readBrew(id), undefined);
     assert.equal(await read('coffees', id), undefined);
     assert.equal(await read('brewGraphs', id), undefined);
     assert.equal((await read('beans', other)).beansLeft, 150);

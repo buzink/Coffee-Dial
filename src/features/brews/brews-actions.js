@@ -18,6 +18,7 @@ export const createBrewsActionsModule = ({
     getGasItems,
     getBeanCoffeeTypeDisplay,
     brewsRepo,
+    brewDrafts,
     openAppConfirm,
     parseNum,
     setNotesMode,
@@ -411,11 +412,13 @@ export const createBrewsActionsModule = ({
         await jumpToGraphAfterRepeat(title);
     };
 
+    let editVersion;
     let draftBrewId = null;
     let draftBagId = null;
     let draftTypeId = null;
     let saving = false;
     const resetFormState = (e) => {
+        editVersion = undefined;
         draftBrewId = null;
         draftBagId = null;
         draftTypeId = null;
@@ -519,10 +522,17 @@ export const createBrewsActionsModule = ({
             gearIds: getSelectedBrewGearIds(),
             updatedAt: new Date().toISOString()
         };
-        // A typed grinder becomes (or finds) a grinder in gear and is linked by gearIds only.
+        // Reserve new gear without waiting for a separate online write.
+        const options = {};
         if (!resolveGrinderNameFromGearIds(d.gearIds)) {
-            const syncResult = await grinderGearSync.ensureGrinderGearAssociation(d);
-            if (syncResult?.createdGearName) showToast?.(`Added grinder to gear: ${syncResult.createdGearName}.`);
+            const sync = createBrewGrinderGearSyncModule({
+                getGasItems: () => [...(getGasItems() || [])],
+                addGear: async data => {
+                    options.newGear = { id: brewsRepo.reserveId('gear'), data };
+                    return options.newGear.id;
+                }
+            });
+            await sync.ensureGrinderGearAssociation(d);
         }
         delete d.grinder;
 
@@ -595,7 +605,6 @@ export const createBrewsActionsModule = ({
                 (Array.isArray(d.gearIds) && d.gearIds.length > 0);
 
             const savingBrew = Boolean(eid || hasBrewData);
-            const options = {};
             let imageTypeId = null;
             if (savingBrew && !eid) {
                 draftBrewId ||= brewsRepo.reserveId('coffees');
@@ -704,15 +713,26 @@ export const createBrewsActionsModule = ({
 
             let didSaveBrew = false;
             let savedBrewId = null;
-            if (eid) {
-                await updateCoffee(eid, d, options);
-                didSaveBrew = true;
-                savedBrewId = eid;
-            } else if (hasBrewData) {
-                d.customOrder = newOrder;
-                d.createdAt = new Date().toISOString();
-                savedBrewId = await addCoffee(d, options);
-                didSaveBrew = true;
+            if (savingBrew) {
+                if (getCurrentUser()?.uid !== user.uid) return;
+                savedBrewId = eid || draftBrewId;
+                if (eid) options.expectedUpdatedAt = editVersion === undefined ? brewBeingEdited?.updatedAt ?? null : editVersion;
+                else {
+                    d.customOrder = newOrder;
+                    d.createdAt = d.updatedAt;
+                }
+                didSaveBrew = await brewDrafts.submit({
+                    uid: user.uid, id: savedBrewId, edit: Boolean(eid), payload: d, options
+                });
+                if (getCurrentUser()?.uid !== user.uid) return;
+                if (!didSaveBrew) {
+                    resetFormState();
+                    toggleForm(false);
+                    document.dispatchEvent(new CustomEvent('brew:form-drafted'));
+                    showToast('Draft kept on this device. Check Brews before retrying. Photos are not stored in drafts.');
+                    return;
+                }
+                if (options.newGear) showToast(`Added grinder to gear: ${options.newGear.data.name}.`);
             }
 
             try {
@@ -889,6 +909,7 @@ export const createBrewsActionsModule = ({
             updateBeanDropdown({ includeAll: true });
             setBrewGearScope({ includeAll: true });
             document.getElementById('editId').value = c.id;
+            editVersion = c.updatedAt ?? null;
             // The captures live in their own document. Show the form right away and add the
             // graph when it arrives; if it cannot be loaded, saving leaves the stored graph as is.
             populateForm(c);

@@ -16,7 +16,13 @@ export const createBrewsRepo = ({ dataService, getCurrentUser, stockRepo, onArch
 
     const reserveId = (name) => doc(collection(db, 'users', requireUid(), name)).id;
 
-    const save = async (mode, id, payload, { newBag, newType, bagPatch } = {}) => {
+    // A read-only transaction requires a server response, even with a warm local cache.
+    const readBrew = (id) => {
+        const ref = doc(db, 'users', requireUid(), 'coffees', id);
+        return runTransaction(db, async tx => (await tx.get(ref)).data());
+    };
+
+    const save = async (mode, id, payload, { newBag, newType, newGear, bagPatch, expectedUpdatedAt } = {}) => {
         const uid = requireUid();
         const ref = doc(db, 'users', uid, 'coffees', id);
         const { brew, graph } = splitBrewGraph(payload);
@@ -28,8 +34,13 @@ export const createBrewsRepo = ({ dataService, getCurrentUser, stockRepo, onArch
             if (mode === 'add' && existing.exists()) return;
             if (mode === 'edit' && !existing.exists()) throw new Error('This brew no longer exists.');
             const before = existing.data();
+            if (mode === 'edit' && expectedUpdatedAt !== undefined) {
+                if (before.updatedAt === brew.updatedAt && brew.updatedAt) return;
+                if ((before.updatedAt ?? null) !== expectedUpdatedAt) throw new Error('Brew changed elsewhere.');
+            }
             const after = mode === 'delete' ? null : { ...before, ...brew };
             const archivedId = await stockRepo.planBrew(tx, uid, id, before, after, now, newBag);
+            if (newGear) tx.set(doc(db, 'users', uid, 'gear', newGear.id), { ...newGear.data, uid });
             if (newType) tx.set(doc(db, 'users', uid, 'coffeeTypes', newType.id), newType.data);
             if (bagPatch) tx.update(doc(db, 'users', uid, 'beans', after.beanId), bagPatch);
             if (!after) {
@@ -96,6 +107,7 @@ export const createBrewsRepo = ({ dataService, getCurrentUser, stockRepo, onArch
 
     return {
         reserveId,
+        readBrew,
         addBean,
         addCoffee,
         addCoffeeType,

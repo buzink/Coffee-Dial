@@ -46,6 +46,7 @@ import { escapeHtml, openWebUrl } from '../../core/safe-html.js';
         import { createBrewsController } from '../../features/brews/brews.controller.js';
         import { createBeansStockServiceModule } from '../../features/beans/beans-stock.service.js';
         import { createBeansStockRepoModule } from '../../features/beans/beans-stock.repo.js';
+        import { createBrewDrafts } from '../../features/brews/brew-drafts.js';
         import { createBrewsRepo } from '../../features/brews/brews.repo.js';
         import { registerBrewsFilterCommands } from '../../features/brews/brews-filter-commands.js';
         import { createBrewsPinAutopinModule } from '../../features/pin/brews-pin-autopin.js';
@@ -164,7 +165,9 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
                     if (field) field.value = '';
                 }
             }
-            return sessionStore.setCurrentUser(value);
+            const result = sessionStore.setCurrentUser(value);
+            void brewDrafts.refresh();
+            return result;
         };
         const getCurrentViewState = () => sessionStore.getCurrentView();
         const setCurrentViewState = (value) => sessionStore.setCurrentView(value);
@@ -408,6 +411,7 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
             };
             return {
                 reserveId: nextId,
+                readBrew: async id => getCoffeesState().find(item => item.id === id),
                 addBean: async (payload) => {
                     requireUid();
                     const id = nextId('bean');
@@ -456,6 +460,9 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
                   },
                   getCurrentUser: () => getCurrentUserState()
               });
+        const brewDrafts = createBrewDrafts({
+            repo: brewsRepo, getUid: () => getCurrentUserState()?.uid, openAppConfirm, showToast
+        });
         const authService = createAuthService({
             auth,
             provider,
@@ -1698,6 +1705,7 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
                 getGasItems: () => getGasItemsState(),
                 getBeanCoffeeTypeDisplay,
                 brewsRepo,
+                brewDrafts,
                 openAppConfirm,
                 parseNum,
                 setNotesMode,

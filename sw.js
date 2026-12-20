@@ -129,6 +129,7 @@ self.addEventListener('fetch', (event) => {
 });
 
 const STATIC_MODULES = [
+    './src/features/brews/brew-drafts.js',
     './src/core/safe-html.js',
     './src/features/session-auth-view/brew-history.js'
 ];

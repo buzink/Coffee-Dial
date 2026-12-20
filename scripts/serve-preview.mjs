@@ -10,7 +10,8 @@ const types = {
 };
 createServer(async (req, res) => {
     try {
-        const path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+        const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+        const path = pathname === '/' ? '/index.html' : pathname;
         const fixture = path.startsWith('/tests/fixtures/');
         const root = resolve(fixture ? 'tests/fixtures' : 'dist');
         const name = resolve(root, '.' + (fixture ? path.slice('/tests/fixtures'.length) : path));

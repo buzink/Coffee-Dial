@@ -157,10 +157,12 @@ export const createBrewsFormModalModule = ({
         form.requestSubmit();
     };
 
-    document.addEventListener('brew:form-saved', () => {
+    const closeSubmittedForm = () => {
         if (!isModalOpen()) return;
         closeBrewFormModal(null, { force: true });
-    });
+    };
+    document.addEventListener('brew:form-saved', closeSubmittedForm);
+    document.addEventListener('brew:form-drafted', closeSubmittedForm);
 
     return {
         openBrewFormModal,
