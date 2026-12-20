@@ -3,7 +3,6 @@ import { createBeansTableModule } from '../../features/beans/beans-table.js';
 import { createBeansActionsModule } from '../../features/beans/beans-actions.js';
 import { createBeansMaintenanceModule } from '../../features/beans/beans-maintenance.js';
 import { createBeansStockServiceModule } from '../../features/beans/beans-stock.service.js';
-import { createBeansStockControllerModule } from '../../features/beans/beans-stock.controller.js';
 import { createBeansCardActionsModule } from '../../features/beans/beans-card-actions.js';
 import { createBeansCardFormModule } from '../../features/beans/beans-card-form.js';
 import { createBeansCardPhotoModule } from '../../features/beans/beans-card-photo.js';
@@ -52,13 +51,7 @@ export const createBeansCoordinator = ({
         appEvents.publish(eventName, payload, { source: 'beans.coordinator' });
     };
     const beansStockService = createBeansStockServiceModule();
-    const computeBeansLeft = (bean, brews = getCoffees()) => beansStockService.computeBeansLeft(bean, brews);
     const getBeanCalculatedStock = (bean, brews = getCoffees()) => beansStockService.getBeanCalculatedStock(bean, brews);
-    const getRemainingStockAfterBrew = (bean, brew, existingBrewId = null, brews = getCoffees()) =>
-        beansStockService.getRemainingStockAfterBrew(bean, brew, existingBrewId, brews);
-    const getFirstBrewDateForBean = (beanId, brew = null, existingBrewId = null, brews = getCoffees()) =>
-        beansStockService.getFirstBrewDateForBean(beanId, brew, existingBrewId, brews);
-
     let renderBeansTable = () => {};
     let openCard = () => {};
     let closeBeans = () => {};
@@ -89,21 +82,6 @@ export const createBeansCoordinator = ({
         }
     });
 
-    const {
-        updateBeansLeftForBean,
-        archiveBeanIfStockDepleted
-    } = createBeansStockControllerModule({
-        dataService,
-        getCurrentUser: () => getCurrentUser(),
-        getBeans: () => getBeans(),
-        setBeansState: (value) => setBeansState(value),
-        getCoffees: () => getCoffees(),
-        dispatchCommand,
-        computeBeansLeft: (...args) => computeBeansLeft(...args),
-        getRemainingStockAfterBrew: (...args) => getRemainingStockAfterBrew(...args),
-        showAutoArchiveToast: (...args) => showAutoArchiveToast(...args)
-    });
-
     const { showBrewsForBean, showCoffeeForBean, openBrewWithBean } = createBeansCardActionsModule({
         getCurrentView: () => getCurrentView(),
         getCurrentBeanCardId: () => getCurrentBeanCardId(),
@@ -123,7 +101,6 @@ export const createBeansCoordinator = ({
         getBeans: () => getBeans(),
         getCoffeeTypes: () => getCoffeeTypes(),
         setBeansState: (value) => setBeansState(value),
-        computeBeansLeft: (...args) => computeBeansLeft(...args),
         updateCoffeeTypeSelectors: (...args) => updateCoffeeTypeSelectors(...args),
         dispatchCommand,
         closeBeanCard: (...args) => closeBeanCard(...args),
@@ -210,7 +187,6 @@ export const createBeansCoordinator = ({
         getBeans: () => getBeans(),
         setBeansState: (value) => setBeansState(value),
         renderBeansTable: (...args) => renderBeansTable(...args),
-        computeBeansLeft: (...args) => computeBeansLeft(...args),
         updateBeanCardActionButtons: (...args) => beansCardUi.updateBeanCardActionButtons(...args),
         dispatchCommand,
         openAppConfirm
@@ -230,12 +206,7 @@ export const createBeansCoordinator = ({
     });
 
     return {
-        computeBeansLeft,
         getBeanCalculatedStock,
-        getRemainingStockAfterBrew,
-        getFirstBrewDateForBean,
-        updateBeansLeftForBean,
-        archiveBeanIfStockDepleted,
         showAutoArchiveToast,
         closeAutoArchiveToast,
         handleAutoArchiveToastAction,

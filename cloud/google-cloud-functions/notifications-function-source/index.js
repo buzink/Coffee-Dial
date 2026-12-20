@@ -1,6 +1,7 @@
-const {onDocumentCreated} = require("firebase-functions/v2/firestore");
+const {onDocumentCreated, onDocumentWritten} = require("firebase-functions/v2/firestore");
 const {defineSecret} = require("firebase-functions/params");
 const logger = require("firebase-functions/logger");
+const syncCommentBadge = require("./comment-badge");
 const admin = require("firebase-admin");
 const webpush = require("web-push");
 
@@ -563,6 +564,15 @@ exports.notifyOnMomentCreated = onDocumentCreated(
         recipientCount: recipients.length,
       });
     },
+);
+
+exports.syncMomentCommentBadge = onDocumentWritten(
+    {
+      region: REGION,
+      document: "photos/{photoId}/comments/{commentId}",
+      retry: true,
+    },
+    (event) => syncCommentBadge(db, event.params.photoId),
 );
 
 exports.notifyOnCommentCreated = onDocumentCreated(

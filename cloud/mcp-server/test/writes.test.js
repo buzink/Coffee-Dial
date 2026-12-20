@@ -147,6 +147,23 @@ describe('validation', () => {
 });
 
 describe('beansLeft follows the brews', () => {
+  it('serializes competing writes and restores stock when a brew moves', async () => {
+    const coffee = await call(client, 'upsert_coffee', { roaster: 'Atomic', apply: true });
+    const createBag = async () => (await call(client, 'upsert_bag', { coffeeTypeId: coffee.data.id, stock: 100, apply: true })).data.id;
+    const a = await createBag();
+    const b = await createBag();
+    const remaining = async (id) => (await docs('writer-uid', 'beans')).find((d) => d.id === id).data().beansLeft;
+    const [first, second] = await Promise.all([10, 15].map((weight) =>
+      call(client, 'upsert_brew', { beanId: a, weight, apply: true })));
+    assert.equal(first.isError, false, first.text);
+    assert.equal(second.isError, false, second.text);
+    assert.equal(await remaining(a), 75);
+    const moved = await call(client, 'upsert_brew', { id: first.data.id, beanId: b, weight: 12, apply: true });
+    assert.equal(moved.isError, false, moved.text);
+    assert.equal(await remaining(a), 85);
+    assert.equal(await remaining(b), 88);
+  });
+
   it('stock minus the brew weights, recalculated when a brew is applied', async () => {
     const coffee = await call(client, 'upsert_coffee', { roaster: 'Stock', name: 'Tracked', apply: true });
     const bag = await call(client, 'upsert_bag', { coffeeTypeId: coffee.data.id, stock: 250, apply: true });

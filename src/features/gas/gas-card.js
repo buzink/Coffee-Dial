@@ -1,3 +1,4 @@
+import { escapeHtml, openWebUrl } from '../../core/safe-html.js';
 import { isDraftItem, setCardAddingMode, toSavedFields, withoutDrafts } from '../../core/draft-items.js';
 import { isGrinderGear } from '../../core/brew-fields.js';
 
@@ -114,7 +115,7 @@ export const createGasCardModule = ({
                 const selected = gasMethodsSelection.has(option);
                 const selectedCls = selected ? 'bg-coffee-100 dark:bg-[#34302e] font-semibold' : '';
                 const icon = selected ? '<i class="fa-solid fa-check text-coffee-700 dark:text-[#d6ccc2]"></i>' : '';
-                return `<button type="button" data-gas-method-option="${option}" class="w-full text-left px-3 py-2 text-xs hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-800 dark:text-[#d6ccc2] flex items-center justify-between ${selectedCls}"><span>${option}</span>${icon}</button>`;
+                return `<button type="button" data-gas-method-option="${escapeHtml(option)}" class="w-full text-left px-3 py-2 text-xs hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-800 dark:text-[#d6ccc2] flex items-center justify-between ${selectedCls}"><span>${escapeHtml(option)}</span>${icon}</button>`;
             })
             .join('');
     };
@@ -125,7 +126,7 @@ export const createGasCardModule = ({
 
         const selected = [...gasMethodsSelection];
         pills.innerHTML = selected
-            .map((method) => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-coffee-100 dark:bg-[#34302e] text-coffee-800 dark:text-[#d6ccc2]">${method}<button type="button" data-gas-method-remove="${method}" aria-label="Remove gear" title="Remove gear" class="text-coffee-500 dark:text-[#a8a29e] hover:text-red-500">&times;</button></span>`)
+            .map((method) => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-coffee-100 dark:bg-[#34302e] text-coffee-800 dark:text-[#d6ccc2]">${escapeHtml(method)}<button type="button" data-gas-method-remove="${escapeHtml(method)}" aria-label="Remove gear" title="Remove gear" class="text-coffee-500 dark:text-[#a8a29e] hover:text-red-500">&times;</button></span>`)
             .join('');
 
         search.placeholder = selected.length ? '' : 'Search methods...';
@@ -250,7 +251,7 @@ export const createGasCardModule = ({
                 const selected = item.id === gasMergeTargetId;
                 const selectedCls = selected ? 'bg-coffee-100 dark:bg-[#34302e] font-semibold' : '';
                 const icon = selected ? '<i class="fa-solid fa-check text-coffee-700 dark:text-[#d6ccc2]"></i>' : '';
-                return `<button type="button" data-gas-merge-target-id="${item.id}" class="w-full text-left px-3 py-2 text-xs hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-800 dark:text-[#d6ccc2] flex items-center justify-between ${selectedCls}"><span class="truncate pr-2">${item.name || 'Untitled gear'}</span>${icon}</button>`;
+                return `<button type="button" data-gas-merge-target-id="${escapeHtml(item.id)}" class="w-full text-left px-3 py-2 text-xs hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-800 dark:text-[#d6ccc2] flex items-center justify-between ${selectedCls}"><span class="truncate pr-2">${escapeHtml(item.name || 'Untitled gear')}</span>${icon}</button>`;
             })
             .join('');
     };
@@ -346,7 +347,7 @@ export const createGasCardModule = ({
             .filter(Boolean)
             .map(
                 (item) =>
-                    `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-coffee-100 dark:bg-[#34302e] text-coffee-800 dark:text-[#d6ccc2]">${item.name || 'Untitled gear'}<button type="button" data-gas-bulk-gear-remove="${item.id}" aria-label="Remove gear" title="Remove gear" class="text-coffee-500 dark:text-[#a8a29e] hover:text-red-500">&times;</button></span>`
+                    `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-coffee-100 dark:bg-[#34302e] text-coffee-800 dark:text-[#d6ccc2]">${escapeHtml(item.name || 'Untitled gear')}<button type="button" data-gas-bulk-gear-remove="${escapeHtml(item.id)}" aria-label="Remove gear" title="Remove gear" class="text-coffee-500 dark:text-[#a8a29e] hover:text-red-500">&times;</button></span>`
             )
             .join('');
         gearSearch.placeholder = selectedIds.length ? '' : 'Search gear...';
@@ -366,7 +367,7 @@ export const createGasCardModule = ({
                 const selected = gasBulkFilterGearSelection.has(item.id);
                 const selectedCls = selected ? 'bg-coffee-100 dark:bg-[#34302e] font-semibold' : '';
                 const icon = selected ? '<i class="fa-solid fa-check text-coffee-700 dark:text-[#d6ccc2]"></i>' : '';
-                return `<button type="button" data-gas-bulk-gear-option="${item.id}" class="w-full text-left px-3 py-2 text-xs hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-800 dark:text-[#d6ccc2] flex items-center justify-between ${selectedCls}"><span class="truncate pr-2">${item.name || 'Untitled gear'}</span>${icon}</button>`;
+                return `<button type="button" data-gas-bulk-gear-option="${escapeHtml(item.id)}" class="w-full text-left px-3 py-2 text-xs hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-800 dark:text-[#d6ccc2] flex items-center justify-between ${selectedCls}"><span class="truncate pr-2">${escapeHtml(item.name || 'Untitled gear')}</span>${icon}</button>`;
             })
             .join('');
     };
@@ -404,11 +405,11 @@ export const createGasCardModule = ({
         gearSearch.value = '';
 
         const methods = getBrewMethodOptions();
-        methodSelect.innerHTML = '<option value="">Any method</option>' + methods.map((value) => `<option value="${value}">${value}</option>`).join('');
+        methodSelect.innerHTML = '<option value="">Any method</option>' + methods.map((value) => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join('');
         methodSelect.value = '';
 
         const drinks = getBrewDrinkOptions();
-        drinkSelect.innerHTML = '<option value="">Any drink</option>' + drinks.map((value) => `<option value="${value}">${value}</option>`).join('');
+        drinkSelect.innerHTML = '<option value="">Any drink</option>' + drinks.map((value) => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join('');
         drinkSelect.value = '';
 
         renderBulkGearFilterPills();
@@ -489,7 +490,7 @@ export const createGasCardModule = ({
             });
             return;
         }
-        window.open(url, '_blank');
+        openWebUrl(url);
     };
 
     const removeGasPhoto = async (e) => {

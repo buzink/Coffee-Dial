@@ -1,10 +1,7 @@
 import { BREW_GRAPH_FIELDS, encodeBrewGraphDoc, splitBrewGraph } from '../../core/brew-graphs.js';
 
-export const createBrewsRepo = ({ dataService, getCurrentUser }) => {
-    const { db, doc, collection, addDoc, updateDoc, deleteDoc, writeBatch, deleteField } = dataService || {};
-    if (!db || !doc || !collection || !addDoc || !updateDoc || !deleteDoc || !writeBatch || !deleteField) {
-        throw new Error('createBrewsRepo requires dataService { db, doc, collection, addDoc, updateDoc, deleteDoc, writeBatch, deleteField }');
-    }
+export const createBrewsRepo = ({ dataService, getCurrentUser, stockRepo, onArchive, onCommitted }) => {
+    const { db, doc, collection, addDoc, updateDoc, runTransaction, deleteField } = dataService;
     if (typeof getCurrentUser !== 'function') {
         throw new Error('createBrewsRepo requires getCurrentUser');
     }
@@ -17,50 +14,70 @@ export const createBrewsRepo = ({ dataService, getCurrentUser }) => {
 
     const graphRef = (uid, brewId) => doc(db, 'users', uid, 'brewGraphs', brewId);
 
-    // Scale captures never go into the brew document: they are written to the brew's graph
-    // document in the same batch, so the brew and its graph cannot get out of step.
-    const addCoffee = async (payload) => {
-        const uid = requireUid();
-        const { brew, graph } = splitBrewGraph(payload);
-        if (!graph) {
-            const ref = await addDoc(collection(db, 'users', uid, 'coffees'), brew);
-            return ref.id;
-        }
-        const ref = doc(collection(db, 'users', uid, 'coffees'));
-        const batch = writeBatch(db);
-        batch.set(ref, { ...brew, hasGraph: true });
-        batch.set(graphRef(uid, ref.id), encodeBrewGraphDoc(graph));
-        await batch.commit();
-        return ref.id;
+    const reserveId = (name) => doc(collection(db, 'users', requireUid(), name)).id;
+
+    // A read-only transaction requires a server response, even with a warm local cache.
+    const readBrew = (id) => {
+        const ref = doc(db, 'users', requireUid(), 'coffees', id);
+        return runTransaction(db, async tx => (await tx.get(ref)).data());
     };
 
-    // A payload without capture samples leaves an existing graph untouched, as before.
-    const updateCoffee = async (id, payload) => {
+    const save = async (mode, id, payload, { newBag, newType, newGear, bagPatch, expectedUpdatedAt } = {}) => {
         const uid = requireUid();
+        const ref = doc(db, 'users', uid, 'coffees', id);
         const { brew, graph } = splitBrewGraph(payload);
-        const brewRef = doc(db, 'users', uid, 'coffees', id);
-        if (!graph) {
-            await updateDoc(brewRef, brew);
-            return;
-        }
-        const brewUpdate = { ...brew, hasGraph: true };
-        // Clear captures still stored inline by older versions of the app.
-        BREW_GRAPH_FIELDS.forEach((field) => {
-            brewUpdate[field] = deleteField();
+        const now = new Date().toISOString();
+        if (mode === 'add') brew.createdAt ||= now;
+        const archived = await runTransaction(db, async (tx) => {
+            const existing = await tx.get(ref);
+            // The same draft reuses its reserved id after an ambiguous acknowledgement.
+            if (mode === 'add' && existing.exists()) return;
+            if (mode === 'edit' && !existing.exists()) throw new Error('This brew no longer exists.');
+            const before = existing.data();
+            if (mode === 'edit' && expectedUpdatedAt !== undefined) {
+                if (before.updatedAt === brew.updatedAt && brew.updatedAt) return;
+                if ((before.updatedAt ?? null) !== expectedUpdatedAt) throw new Error('Brew changed elsewhere.');
+            }
+            const after = mode === 'delete' ? null : { ...before, ...brew };
+            const archivedId = await stockRepo.planBrew(tx, uid, id, before, after, now, newBag);
+            if (newGear) tx.set(doc(db, 'users', uid, 'gear', newGear.id), { ...newGear.data, uid });
+            if (newType) tx.set(doc(db, 'users', uid, 'coffeeTypes', newType.id), newType.data);
+            if (bagPatch) tx.update(doc(db, 'users', uid, 'beans', after.beanId), bagPatch);
+            if (!after) {
+                tx.delete(ref);
+                tx.delete(graphRef(uid, id));
+            } else {
+                const patch = { ...brew };
+                if (graph) {
+                    patch.hasGraph = true;
+                    if (mode === 'edit') BREW_GRAPH_FIELDS.forEach((field) => { patch[field] = deleteField(); });
+                    tx.set(graphRef(uid, id), encodeBrewGraphDoc(graph));
+                }
+                if (mode === 'edit') tx.update(ref, patch);
+                else tx.set(ref, patch);
+            }
+            return archivedId;
         });
-        const batch = writeBatch(db);
-        batch.update(brewRef, brewUpdate);
-        batch.set(graphRef(uid, id), encodeBrewGraphDoc(graph));
-        await batch.commit();
+        if (mode !== 'add') {
+            try {
+                await onCommitted?.(uid, id, mode === 'delete');
+            } catch (error) {
+                console.error('Brew saved but history refresh failed', error);
+            }
+        }
+        if (archived) {
+            try {
+                await onArchive?.(archived);
+            } catch (error) {
+                console.error('Bag archived but pin refresh failed', error);
+            }
+        }
+        return id;
     };
 
-    const deleteCoffee = async (id) => {
-        const uid = requireUid();
-        const batch = writeBatch(db);
-        batch.delete(doc(db, 'users', uid, 'coffees', id));
-        batch.delete(graphRef(uid, id));
-        await batch.commit();
-    };
+    const addCoffee = (payload, options = {}) => save('add', options.id || reserveId('coffees'), payload, options);
+    const updateCoffee = (id, payload, options) => save('edit', id, payload, options);
+    const deleteCoffee = (id) => save('delete', id, {});
 
     const addBean = async (payload) => {
         const uid = requireUid();
@@ -89,6 +106,8 @@ export const createBrewsRepo = ({ dataService, getCurrentUser }) => {
     };
 
     return {
+        reserveId,
+        readBrew,
         addBean,
         addCoffee,
         addCoffeeType,

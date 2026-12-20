@@ -1,3 +1,4 @@
+import { escapeActionArg } from '../../core/safe-html.js';
 export const createSocialFriendRequestsModule = ({
     getCurrentUser,
     getIsPublic,
@@ -114,7 +115,7 @@ export const createSocialFriendRequestsModule = ({
                 } else if (existingRequest?.status === 'accepted') {
                     btnHtml = '<span class="text-[11px] text-green-600 dark:text-green-400">Accepted</span>';
                 } else {
-                    btnHtml = `<button data-action-click="sendFriendRequest('${esc(uid)}')" class="text-xs bg-coffee-700 hover:bg-coffee-800 dark:bg-[#57534e] text-white px-2 py-1 rounded">Request</button>`;
+                    btnHtml = `<button data-action-click="sendFriendRequest('${escapeActionArg(uid)}')" class="text-xs bg-coffee-700 hover:bg-coffee-800 dark:bg-[#57534e] text-white px-2 py-1 rounded">Request</button>`;
                 }
                 return `<div class="flex items-center justify-between bg-coffee-50 dark:bg-[#1c1917] p-2 rounded border border-coffee-200 dark:border-[#44403c]"><span class="text-sm text-coffee-800 dark:text-[#d6ccc2] truncate">${esc(item.displayName || uid)}</span>${btnHtml}</div>`;
             })
@@ -149,7 +150,7 @@ export const createSocialFriendRequestsModule = ({
             .map((req) => {
                 const acceptDisabled = !enabled ? 'disabled class="text-xs bg-gray-300 dark:bg-[#44403c] text-coffee-500 dark:text-[#78716c] px-2 py-1 rounded cursor-not-allowed"' : 'class="text-xs bg-green-600 hover:bg-green-700 text-white px-2 py-1 rounded"';
                 const declineDisabled = !enabled ? 'disabled class="text-xs bg-gray-300 dark:bg-[#44403c] text-coffee-500 dark:text-[#78716c] px-2 py-1 rounded cursor-not-allowed"' : 'class="text-xs bg-red-600 hover:bg-red-700 text-white px-2 py-1 rounded"';
-                return `<div class="flex items-center justify-between gap-2 bg-coffee-50 dark:bg-[#1c1917] p-2 rounded border border-coffee-200 dark:border-[#44403c]"><span class="text-sm text-coffee-800 dark:text-[#d6ccc2] truncate">${esc(req.fromName || req.fromUid || 'Unknown user')}</span><div class="flex items-center gap-2"><button data-action-click="acceptFriendRequest('${esc(req.id)}')" ${acceptDisabled}>Accept</button><button data-action-click="declineFriendRequest('${esc(req.id)}')" ${declineDisabled}>Decline</button></div></div>`;
+                return `<div class="flex items-center justify-between gap-2 bg-coffee-50 dark:bg-[#1c1917] p-2 rounded border border-coffee-200 dark:border-[#44403c]"><span class="text-sm text-coffee-800 dark:text-[#d6ccc2] truncate">${esc(req.fromName || req.fromUid || 'Unknown user')}</span><div class="flex items-center gap-2"><button data-action-click="acceptFriendRequest('${escapeActionArg(req.id)}')" ${acceptDisabled}>Accept</button><button data-action-click="declineFriendRequest('${escapeActionArg(req.id)}')" ${declineDisabled}>Decline</button></div></div>`;
             })
             .join('');
     };

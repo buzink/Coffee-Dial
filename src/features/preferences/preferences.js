@@ -77,6 +77,8 @@ export const createBrewsPreferencesModule = ({
     let reloadInProgress = false;
     let autoSaveTimer = null;
     let saveQueue = Promise.resolve();
+    let formUid = null;
+    let integrationsEdited = false;
     let isCurrentDevicePushRegistered = false;
 
     const applyAnimationPreference = () => {
@@ -541,7 +543,8 @@ export const createBrewsPreferencesModule = ({
         });
     };
 
-    const persistPinnedBrewsPreferences = async (nextState) => {
+    const persistPinnedBrewsPreferences = async (nextState, uid, saveIntegrations) => {
+        if (!uid || uid !== getCurrentUser()?.uid) return;
         let nextPinnedPrefs = { ...(nextState?.pinned || {}) };
         const prevNotificationPrefs = normalizeNotificationPreferences(getNotificationPreferences?.());
         const nextNotificationPrefs = normalizeNotificationPreferences(nextState?.notificationPrefs || getNotificationPreferences?.());
@@ -560,7 +563,7 @@ export const createBrewsPreferencesModule = ({
         };
         setPinnedBrewsPreferences(nextPinnedPrefs);
         setNotificationPreferences?.(nextNotificationPrefs);
-        setIntegrationPreferences?.(nextIntegrationPrefs);
+        if (saveIntegrations) setIntegrationPreferences?.(nextIntegrationPrefs);
         applyAnimationPreference();
 
         if (pinBestPerMethodDrinkEnabled !== pinBestPerMethodDrinkWasEnabled) {
@@ -569,13 +572,17 @@ export const createBrewsPreferencesModule = ({
         }
 
         const user = getCurrentUser();
-        if (user) {
+        if (user?.uid === uid) {
             try {
-                await updateDoc(doc(db, 'users', user.uid), {
+                const batch = dataService.writeBatch(db);
+                batch.update(doc(db, 'users', uid), {
                     pinnedBrews: nextPinnedPrefs,
-                    notificationPrefs: nextNotificationPrefs,
-                    integrationPrefs: nextIntegrationPrefs
+                    notificationPrefs: nextNotificationPrefs
                 });
+                if (saveIntegrations) {
+                    batch.set(doc(db, 'users', uid, 'private', 'leonardo'), nextIntegrationPrefs);
+                }
+                await batch.commit();
             } catch (e) {
                 console.error('Error saving pinned prefs', e);
             }
@@ -597,20 +604,24 @@ export const createBrewsPreferencesModule = ({
 
     };
 
-    const enqueuePinnedBrewsPreferencesSave = (nextPinnedPrefs) => {
+    const enqueuePinnedBrewsPreferencesSave = (nextPinnedPrefs, uid, saveIntegrations) => {
         saveQueue = saveQueue
-            .then(() => persistPinnedBrewsPreferences(nextPinnedPrefs))
+            .then(() => persistPinnedBrewsPreferences(nextPinnedPrefs, uid, saveIntegrations))
             .catch((err) => {
                 console.error('Failed to persist preferences', err);
             });
         return saveQueue;
     };
 
-    const scheduleAutoSavePreferences = () => {
+    const scheduleAutoSavePreferences = (integrationChange) => {
+        if (!formUid || formUid !== getCurrentUser()?.uid) return;
+        const uid = formUid;
+        integrationsEdited ||= integrationChange;
         clearTimeout(autoSaveTimer);
         autoSaveTimer = setTimeout(() => {
             const nextPinnedPrefs = collectPinnedBrewsPreferencesFromForm();
-            enqueuePinnedBrewsPreferencesSave(nextPinnedPrefs);
+            enqueuePinnedBrewsPreferencesSave(nextPinnedPrefs, uid, integrationsEdited);
+            integrationsEdited = false;
         }, 120);
     };
 
@@ -627,7 +638,7 @@ export const createBrewsPreferencesModule = ({
                     updateNotificationToggleState();
                     updatePushPermissionGuard();
                 }
-                scheduleAutoSavePreferences();
+                scheduleAutoSavePreferences(id.startsWith('integrations'));
             });
         });
         PREF_INPUT_IDS.forEach((id) => {
@@ -635,7 +646,7 @@ export const createBrewsPreferencesModule = ({
             if (!el) return;
             el.addEventListener('input', () => {
                 if (isHydratingPreferences) return;
-                scheduleAutoSavePreferences();
+                scheduleAutoSavePreferences(id.startsWith('integrations'));
             });
         });
     };
@@ -659,7 +670,9 @@ export const createBrewsPreferencesModule = ({
         if (!aiSettings || !keyInput || !modelInput) return;
         modelInput.placeholder = DEFAULT_GEMINI_MODEL;
         setAiSettingsStatus('');
+        const uid = formUid;
         const settings = await aiSettings.load();
+        if (!uid || uid !== formUid || uid !== getCurrentUser()?.uid) return;
         // Do not overwrite what the user started typing while the cloud copy was loading.
         if (document.activeElement !== keyInput) keyInput.value = settings.geminiApiKey;
         if (document.activeElement !== modelInput) modelInput.value = settings.geminiModel;
@@ -671,6 +684,7 @@ export const createBrewsPreferencesModule = ({
         if (!saveBtn || !testBtn) return;
         hasBoundAiSettings = true;
         saveBtn.addEventListener('click', async () => {
+            if (!formUid || formUid !== getCurrentUser()?.uid) return;
             saveBtn.disabled = true;
             try {
                 const { settings, synced } = await aiSettings.save(readAiSettingsForm());
@@ -684,6 +698,7 @@ export const createBrewsPreferencesModule = ({
             }
         });
         testBtn.addEventListener('click', async () => {
+            if (!formUid || formUid !== getCurrentUser()?.uid) return;
             const { geminiApiKey, geminiModel } = readAiSettingsForm();
             testBtn.disabled = true;
             setAiSettingsStatus('Testing...');
@@ -699,6 +714,9 @@ export const createBrewsPreferencesModule = ({
     };
 
     const openPreferences = () => {
+        formUid = getCurrentUser()?.uid;
+        clearTimeout(autoSaveTimer);
+        integrationsEdited = false;
         const pinnedPrefs = getPinnedBrewsPreferences();
 
         isHydratingPreferences = true;

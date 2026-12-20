@@ -1,13 +1,6 @@
+import { escapeHtml, escapeActionArg } from '../../core/safe-html.js';
 const MAX_PRESETS = 25;
 const CLOUD_FIELD = 'brewsTableStatePresets';
-
-const escapeHtml = (value) =>
-    String(value ?? '')
-        .replaceAll('&', '&amp;')
-        .replaceAll('<', '&lt;')
-        .replaceAll('>', '&gt;')
-        .replaceAll('"', '&quot;')
-        .replaceAll("'", '&#39;');
 
 export const createBrewsTableStatePresetsModule = ({
     getCurrentUser,
@@ -83,7 +76,7 @@ export const createBrewsTableStatePresetsModule = ({
     };
 
     const buildPresetRowHtml = (preset) => {
-        const escapedId = escapeHtml(preset.id);
+        const escapedId = escapeActionArg(preset.id);
         const escapedName = escapeHtml(preset.name || 'Untitled');
         const updatedAt = new Date(preset.updatedAt || Date.now()).toLocaleDateString();
         return `

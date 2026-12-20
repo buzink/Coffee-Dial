@@ -1,3 +1,4 @@
+import { openWebUrl } from '../../core/safe-html.js';
 import { createCoffeesVmModule } from './coffees.vm.js';
 import { isDraftItem, setCardAddingMode, toSavedFields, withoutDrafts } from '../../core/draft-items.js';
 
@@ -138,7 +139,7 @@ export const createCoffeeTypeCardModule = ({
             });
             return;
         }
-        window.open(url, '_blank');
+        openWebUrl(url);
     };
 
     const removeCoffeeTypePhoto = async (e) => {
@@ -227,9 +228,9 @@ export const createCoffeeTypeCardModule = ({
             openCoffeeTypeCard(typeId);
         } catch (err) {
             const message = `${err?.message || err || ''}`.trim();
-            if (message === 'Enter your remove.bg API key in Preferences > Integrations.') {
+            if (err?.code === 'leonardo-key-required') {
                 await openAppConfirm?.({
-                    title: 'remove.bg API key required',
+                    title: 'Leonardo.Ai API key required',
                     message,
                     confirmLabel: 'OK',
                     danger: false,

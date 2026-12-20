@@ -89,7 +89,8 @@ const decodeToken = (token, event, el) => {
     if ((token.startsWith('\'') && token.endsWith('\'')) || (token.startsWith('"') && token.endsWith('"'))) {
         const quote = token[0];
         const inner = token.slice(1, -1);
-        return inner.replaceAll(`\\${quote}`, quote);
+        return inner.replaceAll(`\\${quote}`, quote)
+            .replace(/\\u(0027|005c|000d|000a|2028|2029)/g, (_, code) => String.fromCharCode(parseInt(code, 16)));
     }
 
     if (/^-?\d+(\.\d+)?$/.test(token)) {

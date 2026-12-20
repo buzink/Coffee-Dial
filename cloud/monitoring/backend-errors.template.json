@@ -1,0 +1,15 @@
+{
+  "displayName": "Coffee Dial backend errors",
+  "combiner": "OR",
+  "conditions": [{
+    "displayName": "Backend error logged",
+    "conditionMatchedLog": {
+      "filter": "(resource.type=\"cloud_run_revision\" OR resource.type=\"cloud_function\") AND severity>=ERROR"
+    }
+  }],
+  "alertStrategy": {
+    "notificationRateLimit": { "period": "3600s" },
+    "autoClose": "86400s"
+  },
+  "notificationChannels": ["projects/coffee-dial-buzink/notificationChannels/APPROVED_EMAIL_CHANNEL"]
+}

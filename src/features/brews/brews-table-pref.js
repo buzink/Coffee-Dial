@@ -35,7 +35,12 @@ export const createBrewsTablePrefModule = ({
             const row = document.createElement('div');
             row.className =
                 'flex items-center justify-between p-2 rounded bg-coffee-50 dark:bg-[#1c1917] border border-coffee-100 dark:border-[#44403c]';
-            row.innerHTML = `<span class="text-sm font-medium text-coffee-800 dark:text-[#d6ccc2]">${col.label}</span><div class="relative inline-block w-10 align-middle select-none"><input type="checkbox" id="brew_pref_${col.id}" ${isChecked ? 'checked' : ''} class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer border-gray-300 dark:border-gray-600"/><label for="brew_pref_${col.id}" class="toggle-label block overflow-hidden h-5 rounded-full bg-gray-300 dark:bg-gray-700 cursor-pointer"></label></div>`;
+            row.innerHTML = `<span class="text-sm font-medium text-coffee-800 dark:text-[#d6ccc2]"></span><div class="relative inline-block w-10 align-middle select-none"><input type="checkbox" class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer border-gray-300 dark:border-gray-600"/><label class="toggle-label block overflow-hidden h-5 rounded-full bg-gray-300 dark:bg-gray-700 cursor-pointer"></label></div>`;
+            row.querySelector('span').textContent = col.label;
+            const input = row.querySelector('input');
+            input.id = `brew_pref_${col.id}`;
+            input.checked = isChecked;
+            row.querySelector('label').htmlFor = input.id;
             list.appendChild(row);
         });
     };

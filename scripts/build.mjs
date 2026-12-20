@@ -1,9 +1,12 @@
+import { stagingSources } from './staging-config.mjs';
 import { build } from 'esbuild';
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const ROOT = process.cwd();
-const DIST_DIR = path.join(ROOT, 'dist');
+const staging = process.argv.includes('--staging')
+    ? stagingSources(process.env.COFFEE_DIAL_STAGING_WEB_CONFIG || '{}') : null;
+const DIST_DIR = path.join(ROOT, staging ? 'dist-staging' : 'dist');
 const ASSETS_DIR = path.join(DIST_DIR, 'assets');
 const ENTRYPOINT = path.join(ROOT, 'src', 'app', 'bootstrap.js');
 
@@ -44,6 +47,14 @@ const main = async () => {
     const result = await build({
         entryPoints: [ENTRYPOINT],
         bundle: true,
+        plugins: staging ? [{
+            name: 'staging-config',
+            setup(builder) {
+                builder.onLoad({ filter: /\/config\/firebase(-session)?\.js$/ }, async ({ path }) => ({
+                    contents: staging(await readFile(path, 'utf8')), loader: 'js'
+                }));
+            }
+        }] : [],
         splitting: true,
         format: 'esm',
         target: 'es2022',
@@ -71,10 +82,16 @@ const main = async () => {
         copyIfExists('firebase.notifications.functions.json')
     ]);
 
+    if (staging) {
+        for (const file of ['firebase.js', 'firebase-session.js']) {
+            const config = path.join(DIST_DIR, 'src/config', file);
+            await writeFile(config, staging(await readFile(config, 'utf8')));
+        }
+    }
     await rewriteIndexHtml(bootstrapOutfileRel);
 
     console.log(`[build] bootstrap -> ${bootstrapOutfileRel}`);
-    console.log('[build] output: dist/');
+    console.log('[build] output:', DIST_DIR);
 };
 
 main().catch((error) => {

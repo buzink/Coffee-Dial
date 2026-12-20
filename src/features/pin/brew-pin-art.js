@@ -1,3 +1,4 @@
+import { escapeHtml } from '../../core/safe-html.js';
 import { formatCoffeeLabel } from '../../core/coffee-display.js';
 
 export const createBrewPinArtModule = ({
@@ -173,12 +174,12 @@ export const createBrewPinArtModule = ({
             const loadingMode = isPrimaryHeroCard ? 'eager' : 'lazy';
             const detailsMarkup = hideDetailsInitially
                 ? '<div data-pin-art-details-stage="loading" class="absolute bottom-0 left-0 right-0 p-3 text-white"><div class="h-3 w-24 rounded bg-white/50 animate-pulse"></div><div class="h-2.5 w-20 mt-2 rounded bg-white/40 animate-pulse"></div></div>'
-                : `<div class="absolute bottom-0 left-0 right-0 p-3 text-white"><p class="text-sm font-bold truncate">${titleText}</p><p class="text-xs opacity-90 truncate">${subtitleText}</p></div>`;
+                : `<div class="absolute bottom-0 left-0 right-0 p-3 text-white"><p class="text-sm font-bold truncate">${escapeHtml(titleText)}</p><p class="text-xs opacity-90 truncate">${escapeHtml(subtitleText)}</p></div>`;
             const imageMarkup = imageUrl
                 ? `
                     <img
-                        src="${imageUrl}"
-                        alt="${titleText}"
+                        src="${escapeHtml(imageUrl)}"
+                        alt="${escapeHtml(titleText)}"
                         class="absolute inset-0 w-full h-full object-cover"
                         width="180"
                         height="240"
@@ -205,7 +206,7 @@ export const createBrewPinArtModule = ({
                     if (!card.isConnected) return;
                     const detailsSkeleton = card.querySelector('[data-pin-art-details-stage="loading"]');
                     if (!detailsSkeleton) return;
-                    detailsSkeleton.outerHTML = `<div class="absolute bottom-0 left-0 right-0 p-3 text-white"><p class="text-sm font-bold truncate">${titleText}</p><p class="text-xs opacity-90 truncate">${subtitleText}</p></div>`;
+                    detailsSkeleton.outerHTML = `<div class="absolute bottom-0 left-0 right-0 p-3 text-white"><p class="text-sm font-bold truncate">${escapeHtml(titleText)}</p><p class="text-xs opacity-90 truncate">${escapeHtml(subtitleText)}</p></div>`;
                 });
             }
             if (hydrateImagesInPlace && hideImagesInitially) {

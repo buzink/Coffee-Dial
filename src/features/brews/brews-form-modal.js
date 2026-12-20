@@ -1,3 +1,4 @@
+import { escapeHtml } from '../../core/safe-html.js';
 export const createBrewsFormModalModule = ({
     getCurrentView,
     changeView,
@@ -75,7 +76,7 @@ export const createBrewsFormModalModule = ({
         if (!modalTitle) return;
         const iconHtml = '<i class="fa-solid fa-mug-hot text-coffee-700 dark:text-[#d6ccc2]"></i>';
         const titleText = (getFormTitle()?.textContent || 'Add brew').trim();
-        modalTitle.innerHTML = `${iconHtml} ${titleText}`;
+        modalTitle.innerHTML = `${iconHtml} ${escapeHtml(titleText)}`;
     };
 
     const setModalTitle = (title) => {
@@ -83,7 +84,7 @@ export const createBrewsFormModalModule = ({
         if (!modalTitle) return;
         const iconHtml = '<i class="fa-solid fa-mug-hot text-coffee-700 dark:text-[#d6ccc2]"></i>';
         const titleText = (title || 'Add brew').toString().trim();
-        modalTitle.innerHTML = `${iconHtml} ${titleText}`;
+        modalTitle.innerHTML = `${iconHtml} ${escapeHtml(titleText)}`;
     };
 
     const openBrewFormModal = (event = null, options = {}) => {
@@ -156,10 +157,12 @@ export const createBrewsFormModalModule = ({
         form.requestSubmit();
     };
 
-    document.addEventListener('brew:form-saved', () => {
+    const closeSubmittedForm = () => {
         if (!isModalOpen()) return;
         closeBrewFormModal(null, { force: true });
-    });
+    };
+    document.addEventListener('brew:form-saved', closeSubmittedForm);
+    document.addEventListener('brew:form-drafted', closeSubmittedForm);
 
     return {
         openBrewFormModal,

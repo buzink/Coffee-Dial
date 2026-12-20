@@ -1,0 +1,18 @@
+{
+  "displayName": "Coffee Dial monthly spend",
+  "budgetFilter": {
+    "projects": ["projects/669572954724"],
+    "calendarPeriod": "MONTH"
+  },
+  "amount": { "specifiedAmount": { "currencyCode": "EUR", "units": "5" } },
+  "thresholdRules": [
+    { "thresholdPercent": 0.5 },
+    { "thresholdPercent": 0.8 },
+    { "thresholdPercent": 1.0 },
+    { "thresholdPercent": 1.0, "spendBasis": "FORECASTED_SPEND" }
+  ],
+  "notificationsRule": {
+    "disableDefaultIamRecipients": true,
+    "monitoringNotificationChannels": ["projects/coffee-dial-buzink/notificationChannels/APPROVED_EMAIL_CHANNEL"]
+  }
+}

@@ -1,3 +1,4 @@
+import { escapeHtml, escapeActionArg } from '../../core/safe-html.js';
 import { bindRowOpen } from '../../core/row-open.js';
 import { formatCoffeeCellHtml, formatCoffeeLabel, formatCoffeeTypeOption } from '../../core/coffee-display.js';
 import {
@@ -9,7 +10,6 @@ import {
     selectFilteredBeans
 } from '../../app/stores/beans-table.selectors.js';
 
-const escapeFilterHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export const createBeansTableModule = ({
     getCurrentUser,
@@ -37,13 +37,6 @@ export const createBeansTableModule = ({
     let hasBoundResponsiveTableListener = false;
     let lastCompactMobileMode = null;
     let resizeRafId = null;
-    const escapeHtml = (value) =>
-        String(value ?? '')
-            .replaceAll('&', '&amp;')
-            .replaceAll('<', '&lt;')
-            .replaceAll('>', '&gt;')
-            .replaceAll('"', '&quot;')
-            .replaceAll("'", '&#39;');
     const normalizeSortChain = (currentSort) => {
         if (Array.isArray(currentSort)) {
             return currentSort
@@ -123,7 +116,7 @@ export const createBeansTableModule = ({
     const buildBeanPhotoHtml = (coffeeType = null) => {
         const imageUrl = coffeeType?.imageURL || coffeeType?.imageUrl || '';
         if (imageUrl) {
-            return `<img src="${imageUrl}" alt="Coffee image" class="w-12 h-12 rounded-lg object-cover border border-coffee-200 dark:border-[#44403c]" loading="lazy">`;
+            return `<img src="${escapeHtml(imageUrl)}" alt="Coffee image" class="w-12 h-12 rounded-lg object-cover border border-coffee-200 dark:border-[#44403c]" loading="lazy">`;
         }
         return '<div class="w-12 h-12 rounded-lg bg-coffee-100 dark:bg-[#34302e] border border-coffee-200 dark:border-[#44403c] flex items-center justify-center text-coffee-400 dark:text-[#78716c]"><i class="fa-solid fa-coffee-bag text-sm"></i></div>';
     };
@@ -228,7 +221,7 @@ export const createBeansTableModule = ({
         filterCategories.forEach((cat) => {
             const isActive = filters[cat.key] !== null;
             const activeClass = isActive ? 'bg-coffee-100 dark:bg-[#34302e] font-semibold' : '';
-            html += `<button data-action-click="openBeansQuickFilterValues(event, '${cat.key}', '${cat.label}')" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#44403c] text-coffee-700 dark:text-[#d6ccc2] flex items-center justify-between ${activeClass}">
+            html += `<button data-action-click="openBeansQuickFilterValues(event, '${escapeActionArg(cat.key)}', '${escapeActionArg(cat.label)}')" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#44403c] text-coffee-700 dark:text-[#d6ccc2] flex items-center justify-between ${activeClass}">
                 <span>${cat.label}</span>
                 ${isActive ? '<i class="fa-solid fa-check text-coffee-600 dark:text-[#a8a29e] text-xs"></i>' : '<i class="fa-solid fa-chevron-right text-coffee-300 dark:text-[#57534e] text-xs"></i>'}
             </button>`;
@@ -357,28 +350,28 @@ export const createBeansTableModule = ({
         } else {
             const filters = getBeansFilters();
             let html = `<div class="px-3 py-2 text-xs font-bold text-coffee-400 dark:text-[#78716c] uppercase border-b border-coffee-100 dark:border-[#44403c] flex items-center justify-between">
-                <span>${label}</span>
+                <span>${escapeHtml(label)}</span>
                 <button data-action-click="toggleBeansQuickFilter(event)" class="w-11 h-11 flex items-center justify-center text-coffee-400 hover:text-coffee-600 dark:hover:text-white">
                     <i class="fa-solid fa-arrow-left"></i>
                 </button>
             </div>`;
-            html += `<button data-action-click="applyBeansFilterFromQuick('${key}', null)" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#44403c] font-bold text-coffee-700 dark:text-[#d6ccc2]">All</button>`;
+            html += `<button data-action-click="applyBeansFilterFromQuick('${escapeActionArg(key)}', null)" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#44403c] font-bold text-coffee-700 dark:text-[#d6ccc2]">All</button>`;
             if (key === 'coffeeType') {
                 uniqueVals.forEach((val) => {
                     const isActive = filters[key] === val.id;
                     const activeClass = isActive ? 'bg-coffee-100 dark:bg-[#34302e]' : '';
-                    const escapedId = String(val.id).replace(/'/g, "\\'");
-                    html += `<button data-action-click="applyBeansFilterFromQuick('${key}', '${escapedId}')" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#44403c] text-coffee-600 dark:text-[#a8a29e] ${activeClass}">
-                        ${val.display}
+                    const escapedId = escapeActionArg(val.id);
+                    html += `<button data-action-click="applyBeansFilterFromQuick('${escapeActionArg(key)}', '${escapedId}')" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#44403c] text-coffee-600 dark:text-[#a8a29e] ${activeClass}">
+                        ${escapeHtml(val.display)}
                     </button>`;
                 });
             } else {
                 uniqueVals.forEach((val) => {
                     const isActive = filters[key] === val;
                     const activeClass = isActive ? 'bg-coffee-100 dark:bg-[#34302e]' : '';
-                    const escapedVal = String(val).replace(/'/g, "\\'");
-                    html += `<button data-action-click="applyBeansFilterFromQuick('${key}', '${escapedVal}')" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#44403c] text-coffee-600 dark:text-[#a8a29e] ${activeClass}">
-                        ${val}
+                    const escapedVal = escapeActionArg(val);
+                    html += `<button data-action-click="applyBeansFilterFromQuick('${escapeActionArg(key)}', '${escapedVal}')" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#44403c] text-coffee-600 dark:text-[#a8a29e] ${activeClass}">
+                        ${escapeHtml(val)}
                     </button>`;
                 });
             }
@@ -424,17 +417,17 @@ export const createBeansTableModule = ({
             hasFilters = true;
             const type = getCoffeeTypes().find((ct) => ct.id === filters.coffeeType);
             const label = type ? formatCoffeeTypeOption(type) : filters.coffeeType;
-            list.innerHTML += `<div class="flex items-center gap-2 bg-coffee-700 dark:bg-[#57534e] text-white text-xs px-3 py-1 rounded-full shadow-sm"><span>Coffee:</span><b>${label}</b><button data-action-click="applyBeansFilterFromQuick('coffeeType', null)" aria-label="Remove filter" title="Remove filter" class="ml-1 hover:text-red-200">x</button></div>`;
+            list.innerHTML += `<div class="flex items-center gap-2 bg-coffee-700 dark:bg-[#57534e] text-white text-xs px-3 py-1 rounded-full shadow-sm"><span>Coffee:</span><b>${escapeHtml(label)}</b><button data-action-click="applyBeansFilterFromQuick('coffeeType', null)" aria-label="Remove filter" title="Remove filter" class="ml-1 hover:text-red-200">x</button></div>`;
         }
         BEAN_FIELD_FILTERS.forEach(({ key, label }) => {
             if (!filters[key]) return;
             hasFilters = true;
-            const escapedKey = escapeFilterHtml(filters[key]);
-            list.innerHTML += `<div class="flex items-center gap-2 bg-coffee-700 dark:bg-[#57534e] text-white text-xs px-3 py-1 rounded-full shadow-sm"><span>${label}:</span><b>${escapedKey}</b><button data-action-click="applyBeansFilterFromQuick('${key}', null)" aria-label="Remove filter" title="Remove filter" class="ml-1 hover:text-red-200">x</button></div>`;
+            const escapedKey = escapeHtml(filters[key]);
+            list.innerHTML += `<div class="flex items-center gap-2 bg-coffee-700 dark:bg-[#57534e] text-white text-xs px-3 py-1 rounded-full shadow-sm"><span>${escapeHtml(label)}:</span><b>${escapedKey}</b><button data-action-click="applyBeansFilterFromQuick('${escapeActionArg(key)}', null)" aria-label="Remove filter" title="Remove filter" class="ml-1 hover:text-red-200">x</button></div>`;
         });
         if (filters.decaf) {
             hasFilters = true;
-            list.innerHTML += `<div class="flex items-center gap-2 bg-coffee-700 dark:bg-[#57534e] text-white text-xs px-3 py-1 rounded-full shadow-sm"><span>Decaf:</span><b>${filters.decaf}</b><button data-action-click="applyBeansFilterFromQuick('decaf', null)" aria-label="Remove filter" title="Remove filter" class="ml-1 hover:text-red-200">x</button></div>`;
+            list.innerHTML += `<div class="flex items-center gap-2 bg-coffee-700 dark:bg-[#57534e] text-white text-xs px-3 py-1 rounded-full shadow-sm"><span>Decaf:</span><b>${escapeHtml(filters.decaf)}</b><button data-action-click="applyBeansFilterFromQuick('decaf', null)" aria-label="Remove filter" title="Remove filter" class="ml-1 hover:text-red-200">x</button></div>`;
         }
         container.classList.toggle('hidden', !hasFilters);
     };
@@ -606,37 +599,37 @@ export const createBeansTableModule = ({
             const archiveLabel = bean.archived ? 'Reopen' : 'Finish';
             const archiveIcon = bean.archived ? 'fa-box-open text-amber-600' : 'fa-box-archive text-amber-600';
             const goToCoffeeBtn = bean.coffeeTypeId
-                ? `<button data-action-click="showCoffeeForBean('${bean.coffeeTypeId}');" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-700 dark:text-[#d6ccc2] flex items-center gap-3">
+                ? `<button data-action-click="showCoffeeForBean('${escapeActionArg(bean.coffeeTypeId)}');" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-700 dark:text-[#d6ccc2] flex items-center gap-3">
                     <i class="fa-solid fa-seedling text-coffee-600 w-4"></i> Go to coffee
                 </button>`
                 : '';
             const actionsHtml = `
                 <div class="relative inline-block">
-                    <button data-action-click="beansToggleActionMenu('${menuId}', event)" class="p-1.5 text-coffee-500 hover:text-coffee-800 dark:text-[#a8a29e] dark:hover:text-white transition-colors rounded-full hover:bg-coffee-50 dark:hover:bg-[#34302e]">
+                    <button data-action-click="beansToggleActionMenu('${escapeActionArg(menuId)}', event)" class="p-1.5 text-coffee-500 hover:text-coffee-800 dark:text-[#a8a29e] dark:hover:text-white transition-colors rounded-full hover:bg-coffee-50 dark:hover:bg-[#34302e]">
                         <i class="fa-solid fa-ellipsis-vertical text-lg"></i>
                     </button>
-                    <div id="${menuId}" class="action-menu hidden absolute right-0 mt-1 w-48 bg-white dark:bg-[#292524] rounded-lg shadow-xl border border-coffee-200 dark:border-[#57534e] z-[70] overflow-hidden">
-                        <button data-action-click="beansOpenCard('${bean.id}', event);" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-700 dark:text-[#d6ccc2] flex items-center gap-3">
+                    <div id="${escapeHtml(menuId)}" class="action-menu hidden absolute right-0 mt-1 w-48 bg-white dark:bg-[#292524] rounded-lg shadow-xl border border-coffee-200 dark:border-[#57534e] z-[70] overflow-hidden">
+                        <button data-action-click="beansOpenCard('${escapeActionArg(bean.id)}', event);" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-700 dark:text-[#d6ccc2] flex items-center gap-3">
                             <i class="fa-solid fa-id-card text-indigo-500 w-4"></i> View card
                         </button>
-                        ${isMine ? `<button data-action-click="beansOpenCardForEdit('${bean.id}', event);" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-700 dark:text-[#d6ccc2] flex items-center gap-3">
+                        ${isMine ? `<button data-action-click="beansOpenCardForEdit('${escapeActionArg(bean.id)}', event);" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-700 dark:text-[#d6ccc2] flex items-center gap-3">
                             <i class="fa-solid fa-pen-to-square text-blue-500 w-4"></i> Edit
                         </button>` : ''}
-                        ${isMine ? `<button data-action-click="openBrewWithBean('${bean.id}');" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-700 dark:text-[#d6ccc2] flex items-center gap-3">
+                        ${isMine ? `<button data-action-click="openBrewWithBean('${escapeActionArg(bean.id)}');" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-700 dark:text-[#d6ccc2] flex items-center gap-3">
                             <i class="fa-solid fa-mug-hot text-coffee-600 w-4"></i> Brew
                         </button>` : ''}
-                        ${isMine ? `<button data-action-click="toggleBeanFrozen('${bean.id}', ${bean.frozen ? 'true' : 'false'});" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-700 dark:text-[#d6ccc2] flex items-center gap-3">
+                        ${isMine ? `<button data-action-click="toggleBeanFrozen('${escapeActionArg(bean.id)}', ${bean.frozen ? 'true' : 'false'});" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-700 dark:text-[#d6ccc2] flex items-center gap-3">
                             <i class="fa-solid ${freezeIcon} w-4"></i> ${freezeLabel}
                         </button>
-                        <button data-action-click="toggleBeanArchive('${bean.id}', ${bean.archived ? 'true' : 'false'});" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-700 dark:text-[#d6ccc2] flex items-center gap-3">
+                        <button data-action-click="toggleBeanArchive('${escapeActionArg(bean.id)}', ${bean.archived ? 'true' : 'false'});" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-700 dark:text-[#d6ccc2] flex items-center gap-3">
                             <i class="fa-solid ${archiveIcon} w-4"></i> ${archiveLabel}
                         </button>` : ''}
-                        <button data-action-click="showBrewsForBean('${bean.id}');" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-700 dark:text-[#d6ccc2] flex items-center gap-3">
+                        <button data-action-click="showBrewsForBean('${escapeActionArg(bean.id)}');" class="w-full text-left px-4 py-2 text-sm hover:bg-coffee-50 dark:hover:bg-[#34302e] text-coffee-700 dark:text-[#d6ccc2] flex items-center gap-3">
                             <i class="fa-solid fa-mug-hot text-indigo-600 w-4"></i> Go to brews
                         </button>
                         ${goToCoffeeBtn}
                         ${isMine ? `<hr class="border-coffee-100 dark:border-[#44403c]">
-                        <button data-action-click="deleteBean('${bean.id}');" class="w-full text-left px-4 py-2 text-sm hover:bg-red-50 dark:hover:bg-red-900/20 text-red-600 dark:text-red-400 flex items-center gap-3">
+                        <button data-action-click="deleteBean('${escapeActionArg(bean.id)}');" class="w-full text-left px-4 py-2 text-sm hover:bg-red-50 dark:hover:bg-red-900/20 text-red-600 dark:text-red-400 flex items-center gap-3">
                             <i class="fa-solid fa-trash w-4"></i> Delete
                         </button>` : ''}
                     </div>
@@ -670,8 +663,8 @@ export const createBeansTableModule = ({
                                 <div class="flex items-start gap-2">
                                     <div class="flex-shrink-0">${buildBeanPhotoHtml(coffeeType)}</div>
                                     <div class="min-w-0 flex-1">
-                                        <div class="mobile-row-title text-sm font-semibold text-coffee-900 dark:text-white">${farmer}${coffeeDisplay.decaf ? ' <i class="fa-solid fa-moon text-[10px] text-coffee-500 dark:text-[#a8a29e]" title="Decaf"></i>' : ''}</div>
-                                        <div class="text-xs text-coffee-600 dark:text-[#a8a29e] truncate">${roaster}</div>
+                                        <div class="mobile-row-title text-sm font-semibold text-coffee-900 dark:text-white">${escapeHtml(farmer)}${coffeeDisplay.decaf ? ' <i class="fa-solid fa-moon text-[10px] text-coffee-500 dark:text-[#a8a29e]" title="Decaf"></i>' : ''}</div>
+                                        <div class="text-xs text-coffee-600 dark:text-[#a8a29e] truncate">${escapeHtml(roaster)}</div>
                                     </div>
                                     <div class="ml-auto flex-shrink-0 self-start pl-1">
                                         <div data-action-click="event.stopPropagation()" class="relative z-20 flex items-center gap-2">
@@ -710,34 +703,34 @@ export const createBeansTableModule = ({
                 <td class="px-4 py-3 font-medium text-coffee-900 dark:text-white">${formatCoffeeCellHtml({ ...coffeeDisplay, roaster })}</td>
                 <td class="px-4 py-3 text-center">${getRoastBadge(coffeeDisplay.roastType)}</td>
                 <td class="px-4 py-3 text-center">
-                    <input type="number" step="0.01" min="0" value="${bean.price ?? ''}"
-                        ${isMine ? `data-action-change="saveBeanPrice('${bean.id}', this.value)"` : 'disabled'}
+                    <input type="number" step="0.01" min="0" value="${escapeHtml(bean.price ?? '')}"
+                        ${isMine ? `data-action-change="saveBeanPrice('${escapeActionArg(bean.id)}', this.value)"` : 'disabled'}
                         class="w-20 text-center text-sm border border-coffee-200 dark:border-[#44403c] rounded p-1 bg-coffee-50 dark:bg-[#1c1917] text-coffee-900 dark:text-white focus:ring-1 focus:ring-coffee-500 disabled:opacity-50 disabled:cursor-not-allowed" placeholder="-">
                 </td>
                 <td class="px-4 py-3 text-center">
-                    <input type="number" step="1" value="${bean.stock || ''}"
-                        ${isMine ? `data-action-change="saveBeanStock('${bean.id}', this.value)"` : 'disabled'}
+                    <input type="number" step="1" value="${escapeHtml(bean.stock || '')}"
+                        ${isMine ? `data-action-change="saveBeanStock('${escapeActionArg(bean.id)}', this.value)"` : 'disabled'}
                         class="w-20 text-center text-sm border border-coffee-200 dark:border-[#44403c] rounded p-1 bg-coffee-50 dark:bg-[#1c1917] text-coffee-900 dark:text-white focus:ring-1 focus:ring-coffee-500 disabled:opacity-50 disabled:cursor-not-allowed" placeholder="-">
                 </td>
                 <td class="px-4 py-3 text-center font-mono font-bold text-coffee-700 dark:text-[#d6ccc2]">${brewCount}</td>
                 <td class="px-4 py-3 text-center font-mono font-bold text-coffee-700 dark:text-[#d6ccc2]">${stockLeftDisplay}</td>
                 <td class="px-4 py-3 text-center">
-                    <input type="date" value="${roastDateInputValue}"
-                        ${isMine ? `data-action-change="saveBeanRoastDate('${bean.id}', this.value)"` : 'disabled'}
+                    <input type="date" value="${escapeHtml(roastDateInputValue)}"
+                        ${isMine ? `data-action-change="saveBeanRoastDate('${escapeActionArg(bean.id)}', this.value)"` : 'disabled'}
                         class="w-28 text-center text-xs border border-coffee-200 dark:border-[#44403c] rounded p-1 bg-coffee-50 dark:bg-[#1c1917] text-coffee-900 dark:text-white focus:ring-1 focus:ring-coffee-500 disabled:opacity-50 disabled:cursor-not-allowed">
                 </td>
                 <td class="px-4 py-3 text-center">
-                    <input type="date" value="${frozenDateInputValue}"
-                        ${isMine ? `data-action-change="saveBeanFrozenDate('${bean.id}', this.value)"` : 'disabled'}
+                    <input type="date" value="${escapeHtml(frozenDateInputValue)}"
+                        ${isMine ? `data-action-change="saveBeanFrozenDate('${escapeActionArg(bean.id)}', this.value)"` : 'disabled'}
                         class="w-28 text-center text-xs border border-coffee-200 dark:border-[#44403c] rounded p-1 bg-coffee-50 dark:bg-[#1c1917] text-coffee-900 dark:text-white focus:ring-1 focus:ring-coffee-500 disabled:opacity-50 disabled:cursor-not-allowed">
                 </td>
                 <td class="px-4 py-3 text-center">
-                    <input type="date" value="${openedDateInputValue}"
-                        ${isMine ? `data-action-change="saveBeanOpenedDate('${bean.id}', this.value)"` : 'disabled'}
+                    <input type="date" value="${escapeHtml(openedDateInputValue)}"
+                        ${isMine ? `data-action-change="saveBeanOpenedDate('${escapeActionArg(bean.id)}', this.value)"` : 'disabled'}
                         class="w-28 text-center text-xs border border-coffee-200 dark:border-[#44403c] rounded p-1 bg-coffee-50 dark:bg-[#1c1917] text-coffee-900 dark:text-white focus:ring-1 focus:ring-coffee-500 disabled:opacity-50 disabled:cursor-not-allowed">
                 </td>
                 <td class="px-4 py-3 text-center">
-                    <input type="date" value="${archivedDateInputValue}" disabled
+                    <input type="date" value="${escapeHtml(archivedDateInputValue)}" disabled
                         class="w-28 text-center text-xs border border-coffee-200 dark:border-[#44403c] rounded p-1 bg-coffee-50 dark:bg-[#1c1917] text-coffee-900 dark:text-white disabled:opacity-50 disabled:cursor-not-allowed">
                 </td>
                 <td class="px-4 py-3 text-center">

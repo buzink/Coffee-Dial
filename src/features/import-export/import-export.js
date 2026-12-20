@@ -1,3 +1,4 @@
+import { escapeHtml } from '../../core/safe-html.js';
 import { encodeBrewGraphDoc, splitBrewGraph } from '../../core/brew-graphs.js';
 import { BREW_DUPLICATE_FIELDS, getBrewGrinderName, isGrinderGear, withoutFields } from '../../core/brew-fields.js';
 
@@ -8,6 +9,7 @@ const cleanText = (value) => {
 const keyOf = (value) => cleanText(value).toLowerCase();
 
 export const createImportExportModule = ({
+    refreshBrewArchive,
     loadBrewsWithGraphs = null,
     getCurrentUser,
     getPendingImportBrews,
@@ -95,16 +97,16 @@ export const createImportExportModule = ({
             return `
                 <tr class="border-t border-coffee-100 dark:border-[#44403c]">
                     <td class="px-2 py-2 whitespace-nowrap">${date}</td>
-                    <td class="px-2 py-2">${brew.method || ''}</td>
-                    <td class="px-2 py-2">${brew.coffeeType?.farmer || brew.farmer || ''}</td>
-                    <td class="px-2 py-2">${brew.grinder || ''}</td>
-                    <td class="px-2 py-2 text-right">${grind}</td>
-                    <td class="px-2 py-2 text-right">${weight}</td>
-                    <td class="px-2 py-2 text-right">${ratio}</td>
-                    <td class="px-2 py-2 text-right">${time}</td>
-                    <td class="px-2 py-2 text-right">${temp}</td>
-                    <td class="px-2 py-2">${brew.drink || ''}</td>
-                    <td class="px-2 py-2 text-right">${rating}</td>
+                    <td class="px-2 py-2">${escapeHtml(brew.method || '')}</td>
+                    <td class="px-2 py-2">${escapeHtml(brew.coffeeType?.farmer || brew.farmer || '')}</td>
+                    <td class="px-2 py-2">${escapeHtml(brew.grinder || '')}</td>
+                    <td class="px-2 py-2 text-right">${escapeHtml(grind)}</td>
+                    <td class="px-2 py-2 text-right">${escapeHtml(weight)}</td>
+                    <td class="px-2 py-2 text-right">${escapeHtml(ratio)}</td>
+                    <td class="px-2 py-2 text-right">${escapeHtml(time)}</td>
+                    <td class="px-2 py-2 text-right">${escapeHtml(temp)}</td>
+                    <td class="px-2 py-2">${escapeHtml(brew.drink || '')}</td>
+                    <td class="px-2 py-2 text-right">${escapeHtml(rating)}</td>
                 </tr>
             `;
         }).join('');
@@ -303,12 +305,14 @@ export const createImportExportModule = ({
                 const ref = doc(col);
                 // An imported flag is only trusted when the captures come with it.
                 delete brew.hasGraph;
+                if (!brew.createdAt) brew.createdAt = new Date().toISOString();
                 batch.set(ref, graph ? { ...brew, hasGraph: true } : brew);
                 if (graph) batch.set(doc(db, 'users', user.uid, 'brewGraphs', ref.id), encodeBrewGraphDoc(graph));
                 batchWrites += writes;
                 batchChars += graphChars;
             }
             await flush();
+            void refreshBrewArchive?.(user.uid);
 
             resetImportState();
             closeImportExportModal();

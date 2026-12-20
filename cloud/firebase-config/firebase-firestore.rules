@@ -1,0 +1,214 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+
+    function isFollowerOf(userId) {
+      return signedIn() && exists(/databases/$(database)/documents/users/$(userId)/followers/$(request.auth.uid));
+    }
+
+    function canReadProfile(userId) {
+      return isOwner(userId) || isFollowerOf(userId);
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow write: if isOwner(userId);
+
+      match /coffeeTypes/{typeId} {
+        allow read: if canReadProfile(userId);
+        allow write: if isOwner(userId);
+      }
+
+      match /coffees/{coffeeId} {
+        allow read: if canReadProfile(userId);
+        allow write: if isOwner(userId);
+      }
+
+      // Scale captures of a brew, kept out of the brew document so brew lists stay small.
+      match /brewGraphs/{brewId} {
+        allow read: if canReadProfile(userId);
+        allow write: if isOwner(userId);
+      }
+
+      match /beans/{beanId} {
+        allow read: if canReadProfile(userId);
+        allow write: if isOwner(userId);
+      }
+
+      match /gear/{gearId} {
+        allow read: if canReadProfile(userId);
+        allow write: if isOwner(userId);
+      }
+
+      // Recipes: followers can read them, so a friend can copy one from a shared brew or Moment.
+      match /recipes/{recipeId} {
+        allow read: if canReadProfile(userId);
+        allow write: if isOwner(userId);
+      }
+
+      match /following/{friendId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && request.resource.data.uid == friendId;
+        allow update: if isOwner(userId)
+          && request.resource.data.uid == resource.data.uid;
+        allow delete: if isOwner(userId);
+      }
+
+      match /followers/{followerId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && request.resource.data.uid == followerId;
+        allow update: if isOwner(userId)
+          && resource.data.uid == followerId
+          && request.resource.data.uid == resource.data.uid;
+        allow delete: if isOwner(userId);
+      }
+
+      match /blockedUsers/{blockedId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && request.resource.data.uid == blockedId;
+        allow update: if isOwner(userId)
+          && resource.data.uid == blockedId
+          && request.resource.data.uid == resource.data.uid;
+        allow delete: if isOwner(userId);
+      }
+
+      match /devices/{deviceId} {
+        allow read, write: if isOwner(userId);
+      }
+
+      // Billing grants are issued exclusively by the trusted backend.
+      match /entitlements/current {
+        allow get: if isOwner(userId);
+        allow write: if false;
+      }
+
+      // Owner-only settings such as the user's own AI API key. Never readable by followers.
+      match /private/{docId} {
+        allow read, write: if isOwner(userId);
+      }
+    }
+
+    match /publicProfiles/{userId} {
+      allow read: if signedIn() && (
+        isOwner(userId) ||
+        resource.data.isPublic == true
+      );
+      allow create, update: if isOwner(userId)
+        && request.resource.data.uid == userId
+        && request.resource.data.keys().hasOnly(['uid', 'displayName', 'isPublic', 'updatedAt']);
+      allow delete: if isOwner(userId);
+    }
+
+    match /photos/{photoId} {
+      function hasPhotoOwnerUid() {
+        return resource.data.uid is string && resource.data.uid.size() > 0;
+      }
+
+      function canReadPhoto() {
+        return signedIn() && (
+          (hasPhotoOwnerUid() && resource.data.uid == request.auth.uid) ||
+          request.auth.uid in resource.data.sharedWith
+        );
+      }
+
+      function isOwnerUpdate() {
+        return signedIn()
+          && hasPhotoOwnerUid()
+          && resource.data.uid == request.auth.uid
+          && request.resource.data.uid is string
+          && request.resource.data.uid == resource.data.uid;
+      }
+
+      function hasValidReactionsMap() {
+        return request.resource.data.reactions is map
+          && request.resource.data.reactions.keys().size() <= 500;
+      }
+
+      function isReactionOnlyUpdate() {
+        return canReadPhoto()
+          && request.auth.uid != resource.data.uid
+          && request.resource.data.uid == resource.data.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
+          && hasValidReactionsMap();
+      }
+
+      allow create: if signedIn()
+        && request.resource.data.uid is string
+        && request.resource.data.uid == request.auth.uid;
+      allow update: if isOwnerUpdate() || isReactionOnlyUpdate();
+      allow delete: if signedIn()
+        && hasPhotoOwnerUid()
+        && resource.data.uid == request.auth.uid;
+      allow read: if canReadPhoto();
+
+      match /comments/{commentId} {
+        function parentPhoto() {
+          return get(/databases/$(database)/documents/photos/$(photoId));
+        }
+
+        function canReadParentPhoto() {
+          let p = parentPhoto();
+          return signedIn()
+            && p.data.uid is string
+            && (
+              p.data.uid == request.auth.uid ||
+              (p.data.sharedWith is list && request.auth.uid in p.data.sharedWith)
+            );
+        }
+
+        allow read: if canReadParentPhoto();
+        allow create: if canReadParentPhoto()
+          && request.resource.data.keys().hasOnly(['uid', 'uploaderName', 'text', 'createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.uploaderName is string
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 1000
+          && request.resource.data.createdAt is string;
+        allow update: if false;
+        allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+      }
+    }
+
+    match /friendRequests/{requestId} {
+      function requestParticipant() {
+        return signedIn() && (
+          resource.data.fromUid == request.auth.uid ||
+          resource.data.toUid == request.auth.uid
+        );
+      }
+
+      allow create: if signedIn()
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.toUid is string
+        && request.resource.data.toUid.size() > 0
+        && request.resource.data.fromUid != request.resource.data.toUid
+        && request.resource.data.status == 'pending';
+
+      allow read: if signedIn() && (
+        resource.data.fromUid == request.auth.uid ||
+        resource.data.toUid == request.auth.uid
+      );
+
+      allow update: if requestParticipant()
+        && request.resource.data.fromUid == resource.data.fromUid
+        && request.resource.data.toUid == resource.data.toUid
+        && (
+          (request.auth.uid == resource.data.fromUid && request.resource.data.status in ['pending', 'cancelled']) ||
+          (request.auth.uid == resource.data.toUid && request.resource.data.status in ['accepted', 'declined', 'denied'])
+        );
+
+      allow delete: if requestParticipant();
+    }
+  }
+}

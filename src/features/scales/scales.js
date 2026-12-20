@@ -1,3 +1,4 @@
+import { escapeHtml } from '../../core/safe-html.js';
 import { formatBrewTimeInput, parseBrewTimeInput } from '../../core/format.js';
 import { recipeTargetFromCopy, stepLabel } from '../../core/recipe-model.js';
 import { createBrewCoach } from './brew-coach.js';
@@ -923,7 +924,7 @@ export function initCoffeeScale({ openScaleModal, onTimerStateChange, onCaptureR
         ? Math.max(0, Math.round((step.endMs - step.startMs) / 1000))
         : "-";
       return `
-        <div style="font-weight:600;margin-bottom:4px;">Pour ${step.count || ""}</div>
+        <div style="font-weight:600;margin-bottom:4px;">Pour ${escapeHtml(step.count || "")}</div>
         <div>Start: ${start}s</div>
         <div>End: ${end}s</div>
         <div>Length: ${len}s</div>
@@ -939,7 +940,7 @@ export function initCoffeeScale({ openScaleModal, onTimerStateChange, onCaptureR
         ? Math.max(0, Math.round((step.endMs - step.startMs) / 1000))
         : "-";
       return `
-        <div style="font-weight:600;margin-bottom:4px;">Swirl ${step.count || ""}</div>
+        <div style="font-weight:600;margin-bottom:4px;">Swirl ${escapeHtml(step.count || "")}</div>
         <div>Start: ${start}s</div>
         <div>End: ${end}s</div>
         <div>Length: ${len}s</div>
@@ -1482,7 +1483,7 @@ export function initCoffeeScale({ openScaleModal, onTimerStateChange, onCaptureR
       if (a.startMs !== b.startMs) return a.startMs - b.startMs;
       return a.order - b.order;
     });
-    graphEventLogEl.innerHTML = events.map((event) => event.text).join("<br>");
+    graphEventLogEl.innerHTML = events.map((event) => escapeHtml(event.text)).join("<br>");
   }
 
   function getRecipeSteps() {

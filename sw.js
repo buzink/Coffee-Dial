@@ -1,7 +1,7 @@
 // SERVICE WORKER VERSION MARKER
 // IMPORTANT: bump this when editing this file, and keep it in sync with
 // `SW_VERSION` in `src/app/pwa.js`.
-const SW_VERSION = '2026-12-16.1';
+const SW_VERSION = '2026-12-20.2';
 self.__COFFEE_DIAL_SW_VERSION = SW_VERSION;
 
 const MOMENTS_FALLBACK_LINK = '/Coffee-Dial/?moments';
@@ -128,8 +128,14 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(fetch(event.request));
 });
 
+const STATIC_MODULES = [
+    './src/features/brews/brew-drafts.js',
+    './src/core/safe-html.js',
+    './src/features/session-auth-view/brew-history.js'
+];
+
 self.addEventListener('install', (event) => {
-    event.waitUntil(logDiagnostics('install', { scope: self.registration?.scope || '' }));
+    event.waitUntil(caches.open(STATIC_ASSET_CACHE).then((cache) => cache.addAll(STATIC_MODULES)));
 });
 
 self.addEventListener('activate', (event) => {

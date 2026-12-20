@@ -1,3 +1,4 @@
+import { escapeHtml, escapeActionArg } from '../../core/safe-html.js';
 import { createSocialFriendRequestsModule } from './social-friend-requests.js';
 
 export const createSocialModule = ({
@@ -211,7 +212,7 @@ export const createSocialModule = ({
 
         const populateSelect = (select, label) => {
             if (!select) return;
-            select.innerHTML = `<option value="mine">My ${label}</option>`;
+            select.innerHTML = `<option value="mine">My ${escapeHtml(label)}</option>`;
             following.forEach((f) => {
                 const option = document.createElement('option');
                 option.value = f.uid;
@@ -273,7 +274,8 @@ export const createSocialModule = ({
             following.forEach((f) => {
                 const d = document.createElement('div');
                 d.className = 'flex justify-between items-center bg-coffee-50 dark:bg-[#1c1917] p-2 rounded border border-coffee-200 dark:border-[#44403c]';
-                d.innerHTML = `<span class="text-sm font-mono text-coffee-700 dark:text-[#a8a29e] truncate w-40">${f.name || f.uid}</span> <button data-action-click="unfollowUser('${f.uid}')" class="text-xs text-red-500 hover:text-red-700">Unfollow</button>`;
+                d.innerHTML = `<span class="text-sm font-mono text-coffee-700 dark:text-[#a8a29e] truncate w-40"></span> <button data-action-click="unfollowUser('${escapeActionArg(f.uid)}')" class="text-xs text-red-500 hover:text-red-700">Unfollow</button>`;
+                d.firstElementChild.textContent = f.name || f.uid;
                 l.appendChild(d);
             });
         }
@@ -297,7 +299,8 @@ export const createSocialModule = ({
                 followers.forEach((f) => {
                     const d = document.createElement('div');
                     d.className = 'flex justify-between items-center bg-coffee-50 dark:bg-[#1c1917] p-2 rounded border border-coffee-200 dark:border-[#44403c]';
-                    d.innerHTML = `<span class="text-sm font-mono text-coffee-700 dark:text-[#a8a29e] truncate w-40">${f.name || f.uid}</span><button data-action-click="removeFollower('${f.uid}')" class="text-xs text-red-500 hover:text-red-700">Remove</button>`;
+                    d.innerHTML = `<span class="text-sm font-mono text-coffee-700 dark:text-[#a8a29e] truncate w-40"></span><button data-action-click="removeFollower('${escapeActionArg(f.uid)}')" class="text-xs text-red-500 hover:text-red-700">Remove</button>`;
+                    d.firstElementChild.textContent = f.name || f.uid;
                     listEl.appendChild(d);
                 });
             }
@@ -324,7 +327,8 @@ export const createSocialModule = ({
                 blocked.forEach((b) => {
                     const d = document.createElement('div');
                     d.className = 'flex justify-between items-center bg-coffee-50 dark:bg-[#1c1917] p-2 rounded border border-coffee-200 dark:border-[#44403c]';
-                    d.innerHTML = `<span class="text-sm font-mono text-coffee-700 dark:text-[#a8a29e] truncate w-40">${b.name || b.uid}</span><button data-action-click="removeBlockedUser('${b.uid}')" class="text-xs text-blue-500 hover:text-blue-700">Unblock</button>`;
+                    d.innerHTML = `<span class="text-sm font-mono text-coffee-700 dark:text-[#a8a29e] truncate w-40"></span><button data-action-click="removeBlockedUser('${escapeActionArg(b.uid)}')" class="text-xs text-blue-500 hover:text-blue-700">Unblock</button>`;
+                    d.firstElementChild.textContent = b.name || b.uid;
                     listEl.appendChild(d);
                 });
             }

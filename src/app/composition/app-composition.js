@@ -1,6 +1,7 @@
+import { escapeHtml, openWebUrl } from '../../core/safe-html.js';
         import { WEB_PUSH_VAPID_KEY, app as firebaseApp, auth, db, provider, getFunctionsInstance, loadFunctionsApi, loadMessagingApi, getStorageInstance, loadStorageApi } from '../../config/firebase.js';
         import { signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js';
-        import { collection, collectionGroup, doc, setDoc, addDoc, updateDoc, deleteDoc, getDoc, getDocs, getDocsFromCache, arrayUnion, arrayRemove, onSnapshot, query, writeBatch, deleteField, where, orderBy, limit, startAfter } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
+        import { collection, collectionGroup, doc, setDoc, addDoc, updateDoc, deleteDoc, getDoc, getDocs, getDocsFromServer, runTransaction, getDocsFromCache, arrayUnion, arrayRemove, onSnapshot, query, writeBatch, deleteField, where, orderBy, limit, startAfter } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
         import { parseBeanconquerorCSV, mapBeanconquerorBrews } from '../../features/import-export/importers/beanconqueror.js';
         import { initEmailLinkAuth } from '../../integrations/email-link-auth.js';
         import { createAiSettingsStore } from '../../core/ai-settings.js';
@@ -43,6 +44,9 @@
         import { createBrewsTableStatePresetsModule } from '../../features/brews/brews-table-state-presets.js';
         import { createBrewsCoordinator, createBrewsTableCoordinator } from '../coordinators/brews.coordinator.js';
         import { createBrewsController } from '../../features/brews/brews.controller.js';
+        import { createBeansStockServiceModule } from '../../features/beans/beans-stock.service.js';
+        import { createBeansStockRepoModule } from '../../features/beans/beans-stock.repo.js';
+        import { createBrewDrafts } from '../../features/brews/brew-drafts.js';
         import { createBrewsRepo } from '../../features/brews/brews.repo.js';
         import { registerBrewsFilterCommands } from '../../features/brews/brews-filter-commands.js';
         import { createBrewsPinAutopinModule } from '../../features/pin/brews-pin-autopin.js';
@@ -153,7 +157,18 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
 
         // Session store
         const getCurrentUserState = () => sessionStore.getCurrentUser();
-        const setCurrentUserState = (value) => sessionStore.setCurrentUser(value);
+        const setCurrentUserState = (value) => {
+            if (getCurrentUserState()?.uid !== value?.uid) {
+                setIntegrationPreferencesState(null);
+                for (const id of ['integrationsRemoveBgApiKey', 'aiGeminiApiKey']) {
+                    const field = document.getElementById(id);
+                    if (field) field.value = '';
+                }
+            }
+            const result = sessionStore.setCurrentUser(value);
+            void brewDrafts.refresh();
+            return result;
+        };
         const getCurrentViewState = () => sessionStore.getCurrentView();
         const setCurrentViewState = (value) => sessionStore.setCurrentView(value);
 
@@ -303,6 +318,8 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
             deleteDoc,
             getDoc,
             getDocs,
+            getDocsFromServer,
+            runTransaction,
             getDocsFromCache,
             arrayUnion,
             arrayRemove,
@@ -372,23 +389,41 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
         });
         const createE2EBrewsRepo = () => {
             let e2eIdCounter = 1;
+            const { computeBeansLeft } = createBeansStockServiceModule();
+            // The seeded repository has no Firestore snapshot callbacks.
+            const publishBrews = (rows) => {
+                setCoffeesState(rows);
+                setBeansState(getBeansState().map(bag => ({
+                    ...bag, beansLeft: computeBeansLeft(bag, rows)
+                })));
+                renderTable();
+            };
             const nextId = (prefix) => `${prefix}-${Date.now()}-${e2eIdCounter++}`;
             const requireUid = () => {
                 const uid = getCurrentUserState()?.uid;
                 if (!uid) throw new Error('User not signed in');
                 return uid;
             };
+            const applyDraft = (payload, { newType, newBag, bagPatch }) => {
+                if (newType) setCoffeeTypesState([...getCoffeeTypesState(), { id: newType.id, ...newType.data }]);
+                if (newBag) setBeansState([...getBeansState(), { id: payload.beanId, ...newBag }]);
+                if (bagPatch) setBeansState(getBeansState().map((item) => item.id === payload.beanId ? { ...item, ...bagPatch } : item));
+            };
             return {
+                reserveId: nextId,
+                readBrew: async id => getCoffeesState().find(item => item.id === id),
                 addBean: async (payload) => {
                     requireUid();
                     const id = nextId('bean');
                     setBeansState([...getBeansState(), { id, ...payload }]);
                     return id;
                 },
-                addCoffee: async (payload) => {
+                addCoffee: async (payload, options = {}) => {
                     requireUid();
-                    const id = nextId('brew');
-                    setCoffeesState([...getCoffeesState(), { id, ...payload }]);
+                    const id = options.id || nextId('brew');
+                    if (getCoffeesState().some((item) => item.id === id)) return id;
+                    applyDraft(payload, options);
+                    publishBrews([...getCoffeesState(), { id, ...payload }]);
                     return id;
                 },
                 addCoffeeType: async (payload) => {
@@ -399,15 +434,16 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
                 },
                 deleteCoffee: async (id) => {
                     requireUid();
-                    setCoffeesState(getCoffeesState().filter((item) => item.id !== id));
+                    publishBrews(getCoffeesState().filter((item) => item.id !== id));
                 },
                 updateBean: async (id, patch) => {
                     requireUid();
                     setBeansState(getBeansState().map((item) => (item.id === id ? { ...item, ...patch } : item)));
                 },
-                updateCoffee: async (id, patch) => {
+                updateCoffee: async (id, patch, options = {}) => {
                     requireUid();
-                    setCoffeesState(getCoffeesState().map((item) => (item.id === id ? { ...item, ...patch } : item)));
+                    applyDraft(patch, options);
+                    publishBrews(getCoffeesState().map((item) => (item.id === id ? { ...item, ...patch } : item)));
                 }
             };
         };
@@ -416,8 +452,17 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
             ? createE2EBrewsRepo()
             : createBrewsRepo({
                   dataService,
+                  stockRepo: createBeansStockRepoModule({ dataService }),
+                  onCommitted: (...args) => onBrewCommitted(...args),
+                  onArchive: async (beanId) => {
+                      showAutoArchiveToast(beanId);
+                      await appCommands?.dispatch?.('pin.autoUnpinClosedBagsIfEnabled', { beanIds: [beanId] });
+                  },
                   getCurrentUser: () => getCurrentUserState()
               });
+        const brewDrafts = createBrewDrafts({
+            repo: brewsRepo, getUid: () => getCurrentUserState()?.uid, openAppConfirm, showToast
+        });
         const authService = createAuthService({
             auth,
             provider,
@@ -788,6 +833,8 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
         const {
             googleLogin,
             googleLogout,
+            refreshBrewArchive,
+            onBrewCommitted,
             initUserData,
             applyLocalHomeSnapshot,
             markOnboardingSeen,
@@ -938,12 +985,7 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
         });
         bindMethodOtherChangeListener();
         const {
-            computeBeansLeft,
             getBeanCalculatedStock,
-            getRemainingStockAfterBrew,
-            getFirstBrewDateForBean,
-            updateBeansLeftForBean,
-            archiveBeanIfStockDepleted,
             showAutoArchiveToast,
             closeAutoArchiveToast,
             handleAutoArchiveToastAction,
@@ -1165,7 +1207,10 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
             getGasSortDir: () => getGasSortDirState(),
             setGasSortDirState: (value) => setGasSortDirRuntimeState(value),
             getCoffees: () => getCoffeesState(),
-            setCoffeesState: (value) => setCoffeesState(value),
+            setCoffeesState: (value) => {
+                setCoffeesState(value);
+                void refreshBrewArchive(getCurrentUserState()?.uid);
+            },
             openAppConfirm,
             getRefreshBrewGearSelectors: () => refreshBrewGearSelectors,
             openLightbox: (...args) => openLightbox?.(...args),
@@ -1415,6 +1460,7 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
                 importExportModulePromise = (async () => {
                     const { createImportExportModule } = await import('../../features/import-export/import-export.js');
                     return createImportExportModule({
+                        refreshBrewArchive,
                         loadBrewsWithGraphs: (...args) => brewGraphs.loadBrewsWithGraphs(...args),
                         getCurrentUser: () => getCurrentUserState(),
                         getPendingImportBrews: () => getPendingImportBrewsState(),
@@ -1526,7 +1572,6 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
                 appCommands?.dispatch?.(commandName, payload, { source: 'brews.card-actions' }),
             closeCoffeeCard: (...args) => closeCoffeeCard(...args),
             getBeanCoffeeTypeDisplay: (...args) => getBeanCoffeeTypeDisplay(...args),
-            getFirstBrewDateForBean: (...args) => getFirstBrewDateForBean(...args),
             showToast
         });
 
@@ -1660,6 +1705,7 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
                 getGasItems: () => getGasItemsState(),
                 getBeanCoffeeTypeDisplay,
                 brewsRepo,
+                brewDrafts,
                 openAppConfirm,
                 parseNum,
                 setNotesMode,
@@ -1673,7 +1719,6 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
                 handleQuickEditRecipeInput,
                 dispatchCommand: (commandName, payload) =>
                     appCommands?.dispatch?.(commandName, payload, { source: 'brews.actions' }),
-                getFirstBrewDateForBean,
                 uploadPendingCoffeeTypeImage,
                 takePendingAIBagPrice,
                 clearPendingAIBeanImageFile,
@@ -1872,7 +1917,7 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
 
         const openExternalUrl = (url) => {
             if (!url) return;
-            window.open(url, '_blank', 'noopener,noreferrer');
+            openWebUrl(url);
         };
 
         const {
@@ -2768,7 +2813,7 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
             const authContainer = document.getElementById('authContainer');
             if (authContainer) {
                 authContainer.classList.remove('invisible');
-                authContainer.innerHTML = `<div class="flex items-center gap-3"><button data-action-click="openFriendsModal()" class="relative flex-shrink-0 hover:opacity-80 transition-opacity" aria-label="Open friends profile"><img src="${user.photoURL}" alt="${user.displayName || 'User avatar'}" class="w-8 h-8 flex-shrink-0 rounded-full border border-coffee-200 dark:border-[#44403c]" title="${user.displayName}"></button></div>`;
+                authContainer.innerHTML = `<div class="flex items-center gap-3"><button data-action-click="openFriendsModal()" class="relative flex-shrink-0 hover:opacity-80 transition-opacity" aria-label="Open friends profile"><img src="${escapeHtml(user.photoURL)}" alt="${escapeHtml(user.displayName || 'User avatar')}" class="w-8 h-8 flex-shrink-0 rounded-full border border-coffee-200 dark:border-[#44403c]" title="${escapeHtml(user.displayName)}"></button></div>`;
             }
             document.getElementById('viewSelectorContainer')?.classList.remove('hidden');
             document.getElementById('signedOutAuthBody')?.classList.add('hidden');

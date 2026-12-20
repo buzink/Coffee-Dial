@@ -8,10 +8,14 @@ const positiveNumber = (value, fallback) => {
 };
 
 export function loadConfig(env = process.env) {
+  if (!['true', 'false', undefined].includes(env.MCP_REQUIRE_ENTITLEMENT)) {
+    throw Error('MCP_REQUIRE_ENTITLEMENT must be true or false');
+  }
   const port = positiveNumber(env.PORT, 8080);
   const publicBaseUrl = (env.PUBLIC_BASE_URL || `http://localhost:${port}`).replace(/\/+$/, '');
   return {
     port,
+    requireEntitlement: env.MCP_REQUIRE_ENTITLEMENT === 'true',
     // The issuer of our own tokens and the base of every OAuth URL. Must match the public URL.
     publicBaseUrl,
     // The protected resource: the MCP endpoint. Access tokens are issued for this audience.

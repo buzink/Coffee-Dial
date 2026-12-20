@@ -1,3 +1,4 @@
+import { openWebUrl } from '../../core/safe-html.js';
 export const createBeansCardPhotoModule = ({
     getCurrentUser,
     getCurrentView,
@@ -39,7 +40,7 @@ export const createBeansCardPhotoModule = ({
             });
             return;
         }
-        window.open(url, '_blank');
+        openWebUrl(url);
     };
 
     const removeBeanPhoto = async (event) => {

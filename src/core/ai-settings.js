@@ -1,9 +1,6 @@
 import { DEFAULT_GEMINI_MODEL } from './gemini-client.js';
 
-// The user's own AI key. It must never go into users/{uid} itself: that document is readable
-// by followers. It lives in users/{uid}/private/ai (owner-only in the Firestore rules) so it
-// syncs across devices, with a localStorage copy so it is available instantly and offline.
-
+// Keep AI credentials in users/{uid}/private/ai. The offline copy is scoped by UID.
 const LOCAL_KEY_PREFIX = 'coffeeDial.aiSettings.';
 
 export const normalizeAiSettings = (value = null) => {
@@ -58,7 +55,7 @@ export const createAiSettingsStore = ({ dataService, getCurrentUser, storage = g
             cloudLoadPromise = (async () => {
                 try {
                     const snap = await getDoc(privateRef(uid));
-                    if (uid !== cachedUid || !snap.exists()) return;
+                    if (uid !== getUid() || uid !== cachedUid || !snap.exists()) return;
                     const cloud = normalizeAiSettings(snap.data());
                     const local = cached;
                     // Newest write wins, so a key changed on another device replaces the local copy.
@@ -79,6 +76,7 @@ export const createAiSettingsStore = ({ dataService, getCurrentUser, storage = g
         const uid = ensureUser();
         if (!uid) return normalizeAiSettings();
         await loadFromCloud(uid);
+        if (uid !== getUid() || uid !== cachedUid) return normalizeAiSettings();
         return normalizeAiSettings(cached);
     };
 

@@ -166,3 +166,9 @@ The tests cover: a tool never touches a path outside `users/{uid}`; a new accoun
 - Claude Code and claude.ai talking to the deployed server.
 - The deploy itself and the IAM roles on the real project.
 - Authorization codes are valid for 60 seconds and are not single use; PKCE stops a stolen code from being used without its verifier.
+
+### Optional account entitlements
+
+Leave `MCP_REQUIRE_ENTITLEMENT` unset for existing installations. With `true`, each authenticated MCP request also needs an unexpired `users/{firebaseUid}/entitlements/current` grant with `mcp: true`. The server reads this document after token verification and allowlist checks. A missing grant denies access. Read failures fail closed. Disabling the flag restores the existing verified-account and allowlist policy.
+
+Only a trusted backend should call `applyEntitlement(db, uid, {revision, expiresAt, mcp})`. Supply a Firestore Timestamp and a strictly increasing positive integer revision per account. Resolve the UID from a verified customer mapping, validate billing events and reconcile provider state before assigning a revision. Use a newer revision with `mcp: false` for revocation. Never accept these inputs directly from a browser. No payment provider or webhook is connected. Test grants for existing accounts before enabling enforcement.

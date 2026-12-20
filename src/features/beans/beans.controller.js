@@ -75,33 +75,6 @@ export const createBeansController = (deps = {}) => {
     );
 
     appCommands.registerCommand(
-        'beans.archiveIfStockDepleted',
-        ({ beanId, brew, existingBrewId = null } = {}) =>
-            beans.archiveBeanIfStockDepleted({ beanId, brew, existingBrewId }),
-        {
-            owner: 'beans',
-            schema: {
-                beanId: 'string',
-                brew: 'object',
-                existingBrewId: 'string|null?'
-            }
-        }
-    );
-
-    appCommands.registerCommand(
-        'beans.updateStockForBean',
-        ({ beanId, extraBrews = [] } = {}) =>
-            beans.updateBeansLeftForBean(beanId, extraBrews),
-        {
-            owner: 'beans',
-            schema: {
-                beanId: 'string',
-                extraBrews: 'array?'
-            }
-        }
-    );
-
-    appCommands.registerCommand(
         'beans.showCoffeeTypeCreatedToast',
         ({ coffeeTypeId } = {}) => beans.showCoffeeTypeCreatedToast(coffeeTypeId),
         {
