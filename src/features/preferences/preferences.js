@@ -670,7 +670,9 @@ export const createBrewsPreferencesModule = ({
         if (!aiSettings || !keyInput || !modelInput) return;
         modelInput.placeholder = DEFAULT_GEMINI_MODEL;
         setAiSettingsStatus('');
+        const uid = formUid;
         const settings = await aiSettings.load();
+        if (!uid || uid !== formUid || uid !== getCurrentUser()?.uid) return;
         // Do not overwrite what the user started typing while the cloud copy was loading.
         if (document.activeElement !== keyInput) keyInput.value = settings.geminiApiKey;
         if (document.activeElement !== modelInput) modelInput.value = settings.geminiModel;
@@ -682,6 +684,7 @@ export const createBrewsPreferencesModule = ({
         if (!saveBtn || !testBtn) return;
         hasBoundAiSettings = true;
         saveBtn.addEventListener('click', async () => {
+            if (!formUid || formUid !== getCurrentUser()?.uid) return;
             saveBtn.disabled = true;
             try {
                 const { settings, synced } = await aiSettings.save(readAiSettingsForm());
@@ -695,6 +698,7 @@ export const createBrewsPreferencesModule = ({
             }
         });
         testBtn.addEventListener('click', async () => {
+            if (!formUid || formUid !== getCurrentUser()?.uid) return;
             const { geminiApiKey, geminiModel } = readAiSettingsForm();
             testBtn.disabled = true;
             setAiSettingsStatus('Testing...');

@@ -156,7 +156,16 @@ export const createAppComposition = ({ appCommands = null, appEvents = null } = 
 
         // Session store
         const getCurrentUserState = () => sessionStore.getCurrentUser();
-        const setCurrentUserState = (value) => sessionStore.setCurrentUser(value);
+        const setCurrentUserState = (value) => {
+            if (getCurrentUserState()?.uid !== value?.uid) {
+                setIntegrationPreferencesState(null);
+                for (const id of ['integrationsRemoveBgApiKey', 'aiGeminiApiKey']) {
+                    const field = document.getElementById(id);
+                    if (field) field.value = '';
+                }
+            }
+            return sessionStore.setCurrentUser(value);
+        };
         const getCurrentViewState = () => sessionStore.getCurrentView();
         const setCurrentViewState = (value) => sessionStore.setCurrentView(value);
 
