@@ -2,6 +2,10 @@ import { normalizeIntegrationPreferences } from '../../core/integration-preferen
 
 const LEONARDO_URL = 'https://cloud.leonardo.ai/api/rest/v2/generationssync';
 
+// The REST schema returns results directly. The migration guide wraps them in generateSync.
+export const readLeonardoGeneration = payload =>
+    Array.isArray(payload?.results) ? payload : payload?.generateSync ?? payload?.data?.generateSync;
+
 const toPngFileName = (inputName = 'coffee-image') => {
     const normalized = `${inputName}`.trim() || 'coffee-image';
     const lastDot = normalized.lastIndexOf('.');
@@ -69,7 +73,7 @@ export const createBgRemovalModule = ({
         }
 
         const payload = await response.json().catch(() => null);
-        const generation = payload?.generateSync ?? payload?.data?.generateSync;
+        const generation = readLeonardoGeneration(payload);
         const result = generation?.results?.[0];
         let bytes;
         if (result?.dataB64) {
@@ -100,7 +104,7 @@ export const createBgRemovalModule = ({
         } else if (payload?.errors?.length || payload?.error) {
             throw new Error('Leonardo.Ai reported a processing error.');
         } else {
-            const reason = !payload ? 'invalid JSON' : !generation ? 'missing generateSync'
+            const reason = !payload ? 'invalid JSON' : !generation ? 'missing results'
                 : !result ? 'empty results' : 'missing image data and URL';
             throw new Error(`Leonardo.Ai returned no image (${reason}).`);
         }

@@ -59,12 +59,12 @@ test('temporary results use a separate credential-free download and never retry 
         const png = document.createElement('canvas').toDataURL().split(',')[1];
         const file = new File(['image'], 'bag.jpg');
         const requests = [];
-        let generation = { results: [{ url: 'https://cdn.leonardo.ai/photo.png' }] };
+        let generation = { id: 'fixture', blockedCount: 0, results: [{ url: 'https://cdn.leonardo.ai/photo.png' }] };
         const { removeCoffeeImageBackground: remove } = createBgRemovalModule({
             getIntegrationPreferences: () => ({ removeBg: { apiKey: 'fixture-only', enabled: true } }),
             fetchFn: async (url, options) => {
                 requests.push(options.method || 'GET');
-                if (options.method === 'POST') return Response.json({ generateSync: generation });
+                if (options.method === 'POST') return Response.json(generation);
                 if (options.headers || options.credentials !== 'omit' || options.redirect !== 'error') throw new Error();
                 return new Response(Uint8Array.from(atob(png), c => c.charCodeAt(0)));
             }
