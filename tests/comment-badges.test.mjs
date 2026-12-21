@@ -72,3 +72,19 @@ test('photo snapshots update badges without opening any per-comment listeners', 
     module.clearNotificationSubscription();
     assert.equal(listeners.size, 0);
 });
+
+test('comment handlers resolve direct Firestore events without Firebase params', async () => {
+    const { default: resolveCommentIds } = await import('../cloud/google-cloud-functions/notifications-function-source/comment-event.js');
+    const ids = { photoId: 'moment', commentId: 'reply' };
+    const relative = 'photos/moment/comments/reply';
+    const full = 'projects/staging/databases/(default)/documents/' + relative;
+    assert.deepEqual(resolveCommentIds({ params: ids }), ids);
+    assert.deepEqual(resolveCommentIds({ params: {}, subject: 'documents/' + relative }), ids);
+    assert.deepEqual(resolveCommentIds({ document: relative }), ids);
+    assert.deepEqual(resolveCommentIds({ data: { value: { name: full } } }), ids);
+    assert.deepEqual(resolveCommentIds({ data: { oldValue: { name: full } } }), ids);
+    assert.deepEqual(resolveCommentIds({ data: { before: { ref: { path: relative } } } }), ids);
+    assert.deepEqual(resolveCommentIds({ data: { message: { attributes: { 'ce-subject': 'documents/' + relative } } } }), ids);
+    assert.equal(resolveCommentIds({ subject: 'documents/photos/moment' }), null);
+    assert.equal(resolveCommentIds({ subject: 'documents/users/moment/comments/reply' }), null);
+});

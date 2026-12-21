@@ -2,6 +2,7 @@ const {onDocumentCreated, onDocumentWritten} = require("firebase-functions/v2/fi
 const {defineSecret} = require("firebase-functions/params");
 const logger = require("firebase-functions/logger");
 const syncCommentBadge = require("./comment-badge");
+const resolveCommentIds = require("./comment-event");
 const admin = require("firebase-admin");
 const webpush = require("web-push");
 
@@ -572,7 +573,14 @@ exports.syncMomentCommentBadge = onDocumentWritten(
       document: "photos/{photoId}/comments/{commentId}",
       retry: true,
     },
-    (event) => syncCommentBadge(db, event.params.photoId),
+    async (event) => {
+      const ids = resolveCommentIds(event, getEventData(event));
+      if (!ids) {
+        logger.warn("syncMomentCommentBadge skipped: missing comment path");
+        return;
+      }
+      await syncCommentBadge(db, ids.photoId);
+    },
 );
 
 exports.notifyOnCommentCreated = onDocumentCreated(
@@ -590,13 +598,8 @@ exports.notifyOnCommentCreated = onDocumentCreated(
       const eventId = event && event.id ? event.id : getCloudEventAttr(event, "ce-id");
       const comment = readCommentFromEvent(event);
       const documentName = getDocumentNameFromEvent(event, eventData);
-      const extractedIds = extractIdsFromDocumentName(documentName);
-      const photoIdFromParams = event && event.params && event.params.photoId ?
-        event.params.photoId : "";
-      const commentIdFromParams = event && event.params && event.params.commentId ?
-        event.params.commentId : "";
-      const photoId = photoIdFromParams || extractedIds.photoId || "";
-      const commentId = commentIdFromParams || extractedIds.commentId || "";
+      const {photoId = "", commentId = ""} =
+        resolveCommentIds(event, eventData) || {};
       const actorUid = typeof comment.uid === "string" ? comment.uid : "";
       logger.info("notifyOnCommentCreated start", {
         eventId,
