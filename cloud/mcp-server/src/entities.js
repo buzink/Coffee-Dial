@@ -32,6 +32,7 @@ const coffeeOut = (c) => ({
   origin: nn(c.origin),
   originMicroRegion: nn(c.originMicroRegion),
   originMacroRegion: nn(c.originMacroRegion),
+  altitude: nn(c.altitude),
   variety: nn(c.variety),
   processing: nn(c.processing),
   roast: nn(c.roast ?? c.roastType),
@@ -305,7 +306,7 @@ const normalizeText = (data, fields) => {
 
 export async function upsertCoffee(store, cfg, args) {
   const input = parseWriteInput(args, { label: 'coffee', shape: COFFEE_SHAPE, hints: HINTS.coffee });
-  const textFields = ['name', 'roaster', 'farmer', 'origin', 'originMicroRegion', 'originMacroRegion', 'variety', 'processing', 'roast', 'tasteNotes'];
+  const textFields = ['name', 'roaster', 'farmer', 'origin', 'originMicroRegion', 'originMacroRegion', 'altitude', 'variety', 'processing', 'roast', 'tasteNotes'];
   return upsert(store, cfg, {
     collection: 'coffeeTypes',
     id: input.id,

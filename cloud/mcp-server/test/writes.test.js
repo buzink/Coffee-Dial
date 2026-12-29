@@ -76,6 +76,19 @@ describe('apply and update', () => {
     assert.equal(stored.origin, 'Ethiopia');
   });
 
+  it('stores the altitude without a unit, lists it, and can clear it', async () => {
+    const created = await call(client, 'upsert_coffee', { roaster: 'High', altitude: '1600 \u2013 1900 MASL', apply: true });
+    assert.equal(created.isError, false, created.text);
+    const id = created.data.id;
+    const stored = async () => (await docs('writer-uid', 'coffeeTypes')).find((d) => d.id === id).data().altitude;
+    assert.equal(await stored(), '1600-1900');
+    const listed = (await call(client, 'list_coffees')).data.items.find((c) => c.id === id);
+    assert.equal(listed.altitude, '1600-1900');
+    const cleared = await call(client, 'upsert_coffee', { id, altitude: null, apply: true });
+    assert.equal(cleared.isError, false, cleared.text);
+    assert.equal(await stored(), '');
+  });
+
   it('an update of an unknown id is refused', async () => {
     const r = await call(client, 'upsert_gear', { id: 'does-not-exist', name: 'X', apply: true });
     assert.equal(r.isError, true);
@@ -130,6 +143,8 @@ describe('validation', () => {
     assert.match((await call(client, 'upsert_brew', { weight: -1 })).text, /weight/);
     assert.match((await call(client, 'upsert_coffee', { roaster: 'R', webshopUrl: 'http://shop.example' })).text, /https/);
     assert.match((await call(client, 'upsert_bag', { coffeeTypeId: 'x', openedDate: 'not a date' })).text, /date/);
+    assert.match((await call(client, 'upsert_coffee', { roaster: 'R', altitude: 'very high' })).text, /altitude/);
+    assert.match((await call(client, 'upsert_bag', { coffeeTypeId: 'x', altitude: '1800' })).text, /upsert_coffee/);
   });
 
   it('a coffee needs a name or a roaster', async () => {

@@ -31,6 +31,12 @@ const httpsUrl = z.string().trim().max(500).refine((value) => {
   }
 }, 'must be an https URL').nullable();
 
+// Growing altitude in metres, stored as text without a unit, the same way the app stores it.
+const altitude = text(40)
+  .transform((value) => value.replace(/\s*(m|masl|m\.a\.s\.l\.?)$/i, '').replace(/\s*[-\u2013]\s*/, '-'))
+  .refine((value) => value === '' || /^\d{3,4}(-\d{3,4})?$/.test(value), 'must be metres as one height or a range, for example 1850 or 1700-1900')
+  .nullable();
+
 export const COFFEE_SHAPE = {
   id: docId.optional(),
   name: nullableText(200).optional(),
@@ -39,6 +45,7 @@ export const COFFEE_SHAPE = {
   origin: nullableText(120).optional(),
   originMicroRegion: nullableText(120).optional(),
   originMacroRegion: nullableText(120).optional(),
+  altitude: altitude.optional().describe('Growing altitude in metres, one height or a range, for example "1850" or "1700-1900"'),
   variety: nullableText(120).optional(),
   processing: nullableText(120).optional(),
   roast: nullableText(120).optional(),
@@ -133,7 +140,7 @@ export const RECIPE_SHAPE = {
   apply: applyFlag,
 };
 
-const COFFEE_DETAILS = ['roaster', 'farmer', 'origin', 'originMicroRegion', 'originMacroRegion', 'variety', 'processing', 'roast', 'roastType', 'decaf', 'beanType', 'name'];
+const COFFEE_DETAILS = ['roaster', 'farmer', 'origin', 'originMicroRegion', 'originMacroRegion', 'altitude', 'variety', 'processing', 'roast', 'roastType', 'decaf', 'beanType', 'name'];
 const BAG_DETAILS = ['coffeeTypeId', 'stock', 'price', 'shopUrl', 'archived', 'frozen', 'openedDate', 'archivedDate', 'frozenDate', 'roastDate'];
 const BREW_DETAILS = ['beanId', 'gearIds', 'method', 'grind', 'weight', 'ratio', 'time', 'temp', 'drink', 'notes', 'improve', 'firstDrip', 'maxFlow', 'avgFlow', 'grinder'];
 

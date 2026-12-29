@@ -42,7 +42,7 @@ export function createMcpServer({ cfg, db, uid, log = () => {} }) {
 
   tool('list_coffees', {
     title: 'List coffees',
-    description: 'List the signed-in user\'s coffees (coffees): roaster, name, origin, process, roast, rating and tasting notes.',
+    description: 'List the signed-in user\'s coffees (coffees): roaster, name, origin, altitude, process, roast, rating and tasting notes.',
     inputSchema: z.object({ limit: listLimit(cfg) }),
     annotations: READ_ONLY,
   }, (args) => entities.listCoffees(store, args, cfg));
@@ -95,7 +95,7 @@ export function createMcpServer({ cfg, db, uid, log = () => {} }) {
 
   tool('upsert_coffee', {
     title: 'Add or change a coffee',
-    description: `Add a coffee or change one by id. Coffee details only: roaster, name, farmer, origin, process, roast, rating, tasting notes. ${APPLY_NOTE}`,
+    description: `Add a coffee or change one by id. Coffee details only: roaster, name, farmer, origin, altitude, process, roast, rating, tasting notes. ${APPLY_NOTE}`,
     inputSchema: z.object(COFFEE_SHAPE).passthrough(),
     annotations: WRITE,
   }, (args) => entities.upsertCoffee(store, cfg, args));
