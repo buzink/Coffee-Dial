@@ -5,6 +5,7 @@
 import { initializeApp, getApps } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
+import { getStorage } from 'firebase-admin/storage';
 import { ValidationError } from './errors.js';
 
 // Subcollections of users/{uid} that the server may use. mcpLimits holds the write counter.
@@ -20,9 +21,9 @@ export function assertUid(uid) {
   }
 }
 
-export function createFirebase(projectId) {
+export function createFirebase({ projectId, storageBucket }) {
   const app = getApps()[0] || initializeApp({ projectId });
-  return { db: getFirestore(app), auth: getAuth(app) };
+  return { db: getFirestore(app), auth: getAuth(app), bucket: getStorage(app).bucket(storageBucket) };
 }
 
 export class Store {

@@ -16,6 +16,7 @@ Every user sees only their own data. The Firebase uid of the signed-in account i
 | `get_analysis` | read | Counts and average ratings per method, per bag and per recipe, computed on the server |
 | `get_brew_graph` | read, on request | Scale capture of one brew (`users/{uid}/brewGraphs`) |
 | `upsert_coffee` | write | Add or change a coffee |
+| `create_photo_upload` | upload link | Short-lived link to send the photo of one coffee to (see below) |
 | `upsert_bag` | write | Add or change a bag |
 | `upsert_brew` | write | Add or change a brew |
 | `upsert_gear` | write | Add or change gear |
@@ -25,11 +26,26 @@ Every write tool takes `apply` (default `false`). With `false` it only returns t
 
 Single source of truth: coffee details live only on the coffee, bag details only on the bag, brew details only on the brew, and a grinder is gear linked by `gearIds`. A write that puts a field on the wrong entity is refused with a hint, for example "Coffee details belong on the coffee: change them with upsert_coffee".
 
+### Coffee photos
+
+A tool call cannot carry a file: the model would have to write it out as text. So `create_photo_upload` returns a URL and a bearer token for one coffee, and the client sends the file itself:
+
+```bash
+curl --fail-with-body -T bag.png -H "Authorization: Bearer <token>" <url>
+```
+
+- The token is valid for 10 minutes and for one photo: it is bound to the photo the coffee had when the link was made. It travels in a header, so it does not end up in request logs.
+- JPEG, PNG or WebP, checked from the file's bytes, at most 5 MB (`MCP_MAX_PHOTO_BYTES`). Each upload counts as one write.
+- A coffee that already has a photo needs `replace: true`. The old file stays in Storage.
+- The photo is stored as sent; the server does not remove the background.
+- It needs a client that can send a file over HTTP, such as Claude Code with its shell.
+
 ## Endpoints
 
 - `/mcp`: the MCP endpoint (Streamable HTTP, stateless, bearer token required).
 - `/.well-known/oauth-protected-resource` (RFC 9728) and `/.well-known/oauth-authorization-server` (RFC 8414).
 - `/oauth/register` (RFC 7591 dynamic client registration), `/oauth/authorize`, `/oauth/callback`, `/oauth/token`.
+- `/upload/photo`: `PUT` a coffee photo with the token from `create_photo_upload`.
 - `/healthz`.
 
 ## How sign-in works
@@ -116,6 +132,9 @@ gcloud iam service-accounts create coffee-dial-mcp --project coffee-dial-buzink 
 SA=coffee-dial-mcp@coffee-dial-buzink.iam.gserviceaccount.com
 gcloud projects add-iam-policy-binding coffee-dial-buzink --member "serviceAccount:$SA" --role roles/datastore.user
 gcloud projects add-iam-policy-binding coffee-dial-buzink --member "serviceAccount:$SA" --role roles/firebaseauth.viewer
+# Coffee photos: may add files, not read, overwrite or delete them. The bucket uses fine-grained
+# access, so an IAM condition that limits this to photos/ is not possible; the code builds the path.
+gcloud storage buckets add-iam-policy-binding gs://coffee-dial-buzink.firebasestorage.app --member "serviceAccount:$SA" --role roles/storage.objectCreator
 for s in coffee-dial-mcp-google-client-id coffee-dial-mcp-google-client-secret; do
   gcloud secrets add-iam-policy-binding "$s" --project coffee-dial-buzink --member "serviceAccount:$SA" --role roles/secretmanager.secretAccessor
 done
@@ -148,17 +167,17 @@ Settings > Connectors > Add custom connector, URL `https://coffee-dial-mcp-2jblv
 ```bash
 cd cloud/mcp-server
 npm ci
-npm test        # starts the Firestore and Auth emulators (needs Java 21+) and runs the tests
+npm test        # starts the Firestore, Auth and Storage emulators (needs Java 21+) and runs the tests
 ```
 
 `npm test` refuses to run without the emulator environment variables, so the tests cannot reach the real project. To run the server locally against the emulators:
 
 ```bash
 PORT=8090 PUBLIC_BASE_URL=http://localhost:8090 GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=... \
-  FIRESTORE_EMULATOR_HOST=127.0.0.1:8181 node src/server.js
+  FIRESTORE_EMULATOR_HOST=127.0.0.1:8181 FIREBASE_STORAGE_EMULATOR_HOST=127.0.0.1:9299 node src/server.js
 ```
 
-The tests cover: a tool never touches a path outside `users/{uid}`; a new account sees only an empty environment; with an allowlist set, another address gets 403; the write limit and document size limit; single-source refusals; the beansLeft calculation; the full OAuth flow with PKCE (with a stand-in for Google's token exchange).
+The tests cover: a tool never touches a path outside `users/{uid}`; a new account sees only an empty environment; with an allowlist set, another address gets 403; the write limit and document size limit; single-source refusals; the beansLeft calculation; photo uploads; the full OAuth flow with PKCE (with a stand-in for Google's token exchange).
 
 ## Not covered by the tests
 

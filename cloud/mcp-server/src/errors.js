@@ -21,6 +21,15 @@ export class LimitError extends Error {
   }
 }
 
+// A refused photo upload. `status` is the HTTP status to answer with.
+export class UploadError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.name = 'UploadError';
+    this.status = status;
+  }
+}
+
 // HTTP-level auth failure. `status` is 401 (no or bad token) or 403 (account not allowed).
 export class AuthError extends Error {
   constructor(status, message, code = 'invalid_token') {

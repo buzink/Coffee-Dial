@@ -40,6 +40,7 @@ const coffeeOut = (c) => ({
   rating: Number(c.rating) || 0,
   tasteNotes: c.tasteNotes || '',
   webshopUrl: nn(c.webshopUrl),
+  hasPhoto: !!(c.imageUrl || c.imageURL),
 });
 
 const bagOut = (b, coffees) => ({

@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { LimitError, NotFoundError, ValidationError } from './errors.js';
 import { Store } from './store.js';
 import * as entities from './entities.js';
+import { createPhotoUpload } from './photos.js';
 import { BREW_SHAPE, GEAR_SHAPE, COFFEE_SHAPE, BAG_SHAPE, RECIPE_SHAPE } from './validate.js';
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
@@ -25,7 +26,7 @@ function toolError(err, log) {
   return { isError: true, content: [{ type: 'text', text: 'The server could not complete this request. Try again later.' }] };
 }
 
-export function createMcpServer({ cfg, db, uid, log = () => {} }) {
+export function createMcpServer({ cfg, db, key, uid, email, log = () => {} }) {
   const store = new Store(db, uid);
   const server = new McpServer({ name: 'coffee-dial', version: '1.0.0' });
 
@@ -42,7 +43,7 @@ export function createMcpServer({ cfg, db, uid, log = () => {} }) {
 
   tool('list_coffees', {
     title: 'List coffees',
-    description: 'List the signed-in user\'s coffees (coffees): roaster, name, origin, altitude, process, roast, rating and tasting notes.',
+    description: 'List the signed-in user\'s coffees (coffees): roaster, name, origin, altitude, process, roast, rating, tasting notes and whether it has a photo.',
     inputSchema: z.object({ limit: listLimit(cfg) }),
     annotations: READ_ONLY,
   }, (args) => entities.listCoffees(store, args, cfg));
@@ -99,6 +100,19 @@ export function createMcpServer({ cfg, db, uid, log = () => {} }) {
     inputSchema: z.object(COFFEE_SHAPE).passthrough(),
     annotations: WRITE,
   }, (args) => entities.upsertCoffee(store, cfg, args));
+
+  tool('create_photo_upload', {
+    title: 'Upload a coffee photo',
+    description: 'Get a short-lived upload link for the photo of one coffee. Nothing changes until a file is sent to the link; '
+      + 'then the photo is saved right away, so show the user which photo goes to which coffee and upload only after they agree. '
+      + 'Send the file itself as the request body with the returned method, URL and headers, for example with curl. '
+      + 'Never paste image data into a tool call. JPEG, PNG or WebP. The link works for one photo; do not show it to the user.',
+    inputSchema: z.object({
+      coffeeId: z.string().min(1).max(128),
+      replace: z.boolean().default(false).describe('Set to true to replace a photo the coffee already has'),
+    }),
+    annotations: WRITE,
+  }, (args) => createPhotoUpload(store, { cfg, key, email }, args));
 
   tool('upsert_bag', {
     title: 'Add or change a bag',

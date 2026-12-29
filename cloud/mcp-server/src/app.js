@@ -5,7 +5,8 @@ import http from 'node:http';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { mayUseMcp } from './entitlements.js';
 import { authenticate, NOT_ALLOWED_MESSAGE } from './auth.js';
-import { AuthError } from './errors.js';
+import { AuthError, LimitError } from './errors.js';
+import { receivePhoto, UPLOAD_PATH } from './photos.js';
 import { createMcpServer } from './tools.js';
 import { createOAuth } from './oauth.js';
 import { deriveSigningKey } from './tokens.js';
@@ -24,6 +25,7 @@ export function createApp({
   cfg,
   db,
   auth,
+  photos,
   exchangeGoogle = exchangeGoogleCode,
   log = defaultLog,
 }) {
@@ -54,7 +56,7 @@ export function createApp({
       return sendJson(res, 403, { error: 'entitlement_required' }, CORS);
     }
     const body = req.method === 'POST' ? await readJson(req, 1024 * 1024) : undefined;
-    const server = createMcpServer({ cfg, db, uid: ctx.uid, log });
+    const server = createMcpServer({ cfg, db, key, uid: ctx.uid, email: ctx.email, log });
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     res.on('close', () => {
       transport.close();
@@ -66,6 +68,18 @@ export function createApp({
     return undefined;
   }
 
+  async function handlePhotoUpload(req, res) {
+    if (req.method !== 'PUT') {
+      return sendJson(res, 405, { error: 'method_not_allowed', error_description: 'Use PUT.' }, { ...CORS, allow: 'PUT' });
+    }
+    try {
+      return sendJson(res, 200, await receivePhoto(req, { cfg, db, key, photos }), CORS);
+    } catch (err) {
+      if (err instanceof LimitError) return sendJson(res, 429, { error: 'write_limit', error_description: err.message }, CORS);
+      throw err;
+    }
+  }
+
   const server = http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url || '/', cfg.publicBaseUrl);
@@ -75,6 +89,7 @@ export function createApp({
       }
       if (url.pathname === '/healthz') return sendText(res, 200, 'ok');
       if (url.pathname === '/mcp') return await handleMcp(req, res);
+      if (url.pathname === UPLOAD_PATH) return await handlePhotoUpload(req, res);
       if (await oauth.handle(req, res, url)) return undefined;
       return sendJson(res, 404, { error: 'not_found' });
     } catch (err) {

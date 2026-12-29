@@ -3,11 +3,12 @@
 import { assertConfigured, loadConfig } from './config.js';
 import { createFirebase } from './store.js';
 import { createApp } from './app.js';
+import { createPhotoStorage } from './photos.js';
 
 const cfg = loadConfig();
 assertConfigured(cfg);
-const { db, auth } = createFirebase(cfg.projectId);
-const app = createApp({ cfg, db, auth });
+const { db, auth, bucket } = createFirebase(cfg);
+const app = createApp({ cfg, db, auth, photos: createPhotoStorage(bucket) });
 
 app.listen(cfg.port, () => {
   console.log(JSON.stringify({

@@ -28,6 +28,9 @@ export function loadConfig(env = process.env) {
       .map((address) => address.trim().toLowerCase())
       .filter(Boolean),
     projectId: env.FIRESTORE_PROJECT_ID || env.GOOGLE_CLOUD_PROJECT || 'coffee-dial-buzink',
+    // Bucket for coffee photos, the one the app itself uses.
+    storageBucket: env.STORAGE_BUCKET || `${env.FIRESTORE_PROJECT_ID || env.GOOGLE_CLOUD_PROJECT || 'coffee-dial-buzink'}.firebasestorage.app`,
+    maxPhotoBytes: positiveNumber(env.MCP_MAX_PHOTO_BYTES, 5 * 1024 * 1024),
     // Write limits, per user and per hour (applied writes only; dry runs are free).
     writeLimitPerHour: positiveNumber(env.MCP_WRITE_LIMIT_PER_HOUR, 60),
     // Largest document the server will write, measured as JSON bytes.

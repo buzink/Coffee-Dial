@@ -10,7 +10,7 @@
   },
   "scripts": {
     "start": "node src/server.js",
-    "test": "firebase emulators:exec --only firestore,auth --project demo-coffee-dial-mcp \"node --test --test-concurrency=1 test/*.test.js\""
+    "test": "firebase emulators:exec --only firestore,auth,storage --project demo-coffee-dial-mcp \"node --test --test-concurrency=1 test/*.test.js\""
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

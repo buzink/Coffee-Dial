@@ -34,19 +34,24 @@ export function sendOAuthError(res, status, error, description) {
   sendJson(res, status, { error, error_description: description });
 }
 
-export async function readBody(req, maxBytes = MAX_BODY_BYTES) {
+export async function readBytes(req, maxBytes) {
+  const tooLarge = () => Object.assign(new Error('Request body too large'), { status: 413 });
+  // Refuse on the declared size first: that answer still reaches the client, a cut-off stream may not.
+  if (Number(req.headers['content-length']) > maxBytes) throw tooLarge();
   const chunks = [];
   let total = 0;
   for await (const chunk of req) {
     total += chunk.length;
     if (total > maxBytes) {
-      const err = new Error('Request body too large');
-      err.status = 413;
-      throw err;
+      throw tooLarge();
     }
     chunks.push(chunk);
   }
-  return Buffer.concat(chunks).toString('utf8');
+  return Buffer.concat(chunks);
+}
+
+export async function readBody(req, maxBytes = MAX_BODY_BYTES) {
+  return (await readBytes(req, maxBytes)).toString('utf8');
 }
 
 export async function readJson(req, maxBytes) {

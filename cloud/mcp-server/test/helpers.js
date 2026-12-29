@@ -5,14 +5,17 @@ import assert from 'node:assert/strict';
 import { initializeApp, getApps } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
+import { getStorage } from 'firebase-admin/storage';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { loadConfig } from '../src/config.js';
 import { deriveSigningKey, signToken } from '../src/tokens.js';
 import { createApp } from '../src/app.js';
+import { createPhotoStorage } from '../src/photos.js';
 
 assert.ok(process.env.FIRESTORE_EMULATOR_HOST, 'Tests must run under the Firestore emulator: use npm test');
 assert.ok(process.env.FIREBASE_AUTH_EMULATOR_HOST, 'Tests must run under the Auth emulator: use npm test');
+assert.ok(process.env.FIREBASE_STORAGE_EMULATOR_HOST, 'Tests must run under the Storage emulator: use npm test');
 
 export const PROJECT_ID = 'demo-coffee-dial-mcp';
 export const BASE_URL = 'http://127.0.0.1:8099';
@@ -30,7 +33,7 @@ export function testConfig(overrides = {}) {
 
 export function firebase() {
   const app = getApps()[0] || initializeApp({ projectId: PROJECT_ID });
-  return { db: getFirestore(app), auth: getAuth(app) };
+  return { db: getFirestore(app), auth: getAuth(app), bucket: getStorage(app).bucket(`${PROJECT_ID}.firebasestorage.app`) };
 }
 
 export async function resetEmulators() {
@@ -76,13 +79,14 @@ export async function seed(db, uid, collection, id, data) {
 
 // Starts the real HTTP app on a free local port. The fake Google exchange maps a code to an account.
 export async function startApp(cfg, { exchangeGoogle = fakeGoogle } = {}) {
-  const { db, auth } = firebase();
-  const app = createApp({ cfg, db, auth, exchangeGoogle, log: () => {} });
+  const { db, auth, bucket } = firebase();
+  const app = createApp({ cfg, db, auth, photos: createPhotoStorage(bucket), exchangeGoogle, log: () => {} });
   await new Promise((resolve) => app.listen(0, '127.0.0.1', resolve));
   const { port } = app.address();
   return {
     db,
     auth,
+    bucket,
     url: `http://127.0.0.1:${port}`,
     close: () => new Promise((resolve) => app.close(resolve)),
   };
